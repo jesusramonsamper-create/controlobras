@@ -1,0 +1,67 @@
+<!DOCTYPE html><html lang="es"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ControlObras</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#111a2e"><link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ControlObras"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="stylesheet" href="css/app.css">
+<script src="js/tema.js"></script>
+</head>
+<body><header><b onclick="go('home')" style="cursor:pointer">🏗️ ControlObras</b><span id="sy" hidden role="button" onclick="fSync()" style="cursor:pointer;font-size:15px;margin-right:auto;margin-left:8px;padding:6px"></span>
+<details style="position:relative"><summary class="btn">☰ Menú</summary><div class="menu">
+<button class="btn" onclick="fEmp()">⚙️ Empresa</button><button class="btn" onclick="fCond()">📋 Condiciones de presupuestos</button><button class="btn" onclick="$('fl').click()">🖼️ Logo</button>
+<button class="btn" onclick="fSync()">☁️ Sincronización</button><button class="btn" onclick="expJSON()">💾 Copia de seguridad</button><button class="btn" onclick="$('fj').click()">📥 Restaurar copia</button><button class="btn" onclick="deshacerRest()">↩️ Deshacer restauración</button><button class="btn" onclick="fAlm()">💾 Almacenamiento</button><button class="btn" onclick="fFotCfg()">📷 Fotos y Drive</button><button class="btn" onclick="fCalCfg()">📅 Google Calendar</button>
+<button class="btn p" id="bInst" hidden onclick="instalar()">📲 Instalar app</button><button class="btn" onclick="tema()">🌓 Tema claro / oscuro</button>
+<button class="btn ok" onclick="expCSV()">CSV (facturas, gastos, horas, materiales)</button><p class="m" id="ver" style="text-align:center;margin:6px 0 0;font-size:11px"></p></div></details></header>
+<nav id="nav"></nav>
+<main id="m"></main>
+<input type="file" id="fl" hidden accept="image/*" onchange="logo(event)"><input type="file" id="fj" hidden accept=".json" onchange="impJSON(event)">
+<!-- JS: lo genera tools/release.py -->
+<script src="js/00-config.js"></script>
+<script src="js/00-version.js"></script>
+<script src="js/01-nucleo.js"></script>
+<script src="js/02-calculos.js"></script>
+<script src="js/03-presupuestos.js"></script>
+<script src="js/04-documentos.js"></script>
+<script src="js/05-obras.js"></script>
+<script src="js/06-facturas.js"></script>
+<script src="js/07-obra-preparacion.js"></script>
+<script src="js/08-stock.js"></script>
+<script src="js/09-herramientas.js"></script>
+<script src="js/10-horas-gastos.js"></script>
+<script src="js/11-balance.js"></script>
+<script src="js/12-empresa-copias.js"></script>
+<script src="js/13-pdf.js"></script>
+<script src="js/14-lista-compra.js"></script>
+<script src="js/15-rentabilidad.js"></script>
+<script src="js/16-agenda.js"></script>
+<script src="js/17-contador-packs.js"></script>
+<script src="js/18-navegacion.js"></script>
+<script src="js/19-numeracion-presupuestos.js"></script>
+<script src="js/20-inicio-avisos.js"></script>
+<script src="js/21-inicio-panel.js"></script>
+<script src="js/22-maquinas.js"></script>
+<script src="js/23-checklists.js"></script>
+<script src="js/23-informe.js"></script>
+<script src="js/23-pareja.js"></script>
+<script src="js/23-reparar.js"></script>
+<script src="js/24-partes.js"></script>
+<script src="js/25-almacenamiento.js"></script>
+<script src="js/26-partes-auto.js"></script>
+<script src="js/26-partes-cliente.js"></script>
+<script src="js/27-pwa.js"></script>
+<script src="js/28-sync.js"></script>
+<script src="js/29-empresas.js"></script>
+<script src="js/30-condiciones.js"></script>
+<script src="js/31-anticipos.js"></script>
+<script src="js/32-calendario.js"></script>
+<script src="js/32-enlaces.js"></script>
+<script src="js/32-fotos.js"></script>
+<script src="js/33-cuadros.js"></script>
+<script src="js/34-compras.js"></script>
+<script src="js/35-diario.js"></script>
+<script src="js/36-gastos-control.js"></script>
+<script src="js/36-material-vs.js"></script>
+<script src="js/37-calculadoras.js"></script>
+<script src="js/38-rebt.js"></script>
+<script src="js/39-arranque.js"></script>
+<!-- /JS -->
+</body>
+</html>

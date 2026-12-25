@@ -1,0 +1,2002 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuadros eléctricos</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0d12,#e8ecf8);--mut:light-dark(#5b6275,#9aa3bd);--pale:light-dark(#eef2ff,#121a33);--line:light-dark(#d5dcf2,#26304f);--cob:#1240e0;--sel:light-dark(#dfe7ff,#1b2a5c);--acc:#d8312a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-weight:600;line-height:1.05;margin:0}
+header{background:var(--cob);color:#fff;padding:20px max(4vw,16px)}
+header h1{font-size:clamp(26px,4vw,36px)}
+header p{margin:6px 0 0;color:#dfe6ff;font-size:15px}
+.bar{background:var(--pale);border-bottom:1px solid var(--line);padding:10px max(4vw,16px);display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end}
+.bar .up{color:#fff}
+.bar label,.fm label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mut)}
+select,input[type=text],input[type=number]{font:16px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px}
+button{font:500 14px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:44px;cursor:pointer}
+button.pri{background:var(--cob);border-color:var(--cob);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.sp{flex:1}
+.app{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px;padding:20px max(4vw,16px)}
+.side{display:flex;flex-direction:column;gap:16px}
+.panel{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+.panel h2{font-size:18px;padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.panel h2 small{font:400 13px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--mut)}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+li:last-child{border-bottom:0}
+li.on{background:var(--sel)}
+li .it{all:unset;flex:1;cursor:pointer;padding:9px 12px;display:flex;flex-direction:column}
+li .it:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+li .it b{font-weight:600;font-size:15px}
+li .it span{font-size:13px;color:var(--mut)}
+li .mv{min-height:36px;min-width:36px;padding:0;border:0;background:transparent;color:var(--mut);font-size:13px}
+.add{display:flex;gap:8px;padding:12px 14px;border-top:1px solid var(--line)}
+.add select{flex:1}
+.fm{padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.fm .w{grid-column:1/-1}
+.fm .ck{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px;min-height:44px}
+.fm .ck input{width:18px;height:18px;accent-color:var(--cob)}
+.imgbox{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;font-size:14px}
+.imgbox span{color:var(--mut);font-size:13px}
+.imgbox .row{display:flex;gap:8px;flex-wrap:wrap}
+.up{position:relative;display:inline-flex!important;flex-direction:row!important;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;border-radius:8px;background:var(--cob);color:#fff!important;font:500 14px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;cursor:pointer}
+.up input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.up:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.fm .del{grid-column:1/-1;color:var(--acc)}
+.view{display:flex;flex-direction:column;gap:12px}
+.stage svg.pl{max-width:none;border-radius:6px;margin:0}
+#pside{display:none}
+body[data-view=planta] #pside{display:flex}
+body[data-view=planta] .side:not(#pside){display:none}
+.tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px;padding:12px 14px}
+.tools button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;line-height:1.2;padding:6px 4px;min-height:66px}
+.tools button[aria-pressed=true]{border-color:var(--cob);background:var(--sel);box-shadow:inset 0 0 0 1px var(--cob)}
+.tools svg{width:30px;height:30px;color:var(--ink);overflow:visible}
+.pl .ln,.ti .ln{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.pl .f,.ti .f{fill:currentColor}
+.pl text,.ti text{fill:currentColor;text-anchor:middle;dominant-baseline:central;font-family:system-ui,sans-serif}
+.pl [data-pi],.pl [data-pr]{cursor:pointer}
+.pc{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mut);padding:0 14px 14px}
+#pleg li{padding:8px 14px;gap:10px;font-size:14px}
+#pleg i{width:14px;height:14px;border-radius:3px;flex:none}
+#pleg span{flex:1}
+#pleg em{font-style:normal;color:var(--mut);font-size:13px}
+#pleg em.ko{color:var(--acc);font-weight:600}
+.fm p{margin:0}
+.exi{font-style:normal;font-weight:600;color:var(--mut)}
+.mem{background:var(--bg);border-radius:10px;padding:20px;color:var(--ink);max-width:980px}
+.mem h2{font-size:20px;margin:18px 0 8px}.mem h2:first-child{margin-top:0}
+.mem h3{font-size:16px;margin:16px 0 6px}
+.mem p{margin:0 0 8px;line-height:1.5}
+.mem table{width:100%;border-collapse:collapse;margin-bottom:8px}
+.mem th,.mem td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:top}
+.mem .kv th{width:38%;font-weight:500;color:var(--mut)}
+.mem textarea{width:100%;min-height:90px;font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.mem .row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
+.enl h2 small{font-size:14px;color:var(--mut);font-weight:400}
+.enl .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.enl .ck{display:flex;align-items:center;gap:8px;font-size:14px}
+.enl .egrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:8px 0 12px}
+.enl .egrid label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+.enl .egrid label.ck{flex-direction:row;align-items:center;color:var(--ink)}
+.enl .et{margin-bottom:8px}.enl .et td{vertical-align:middle}
+.enl .glob{margin-top:8px}
+.ver h3,.enl h3{font-size:16px;margin:16px 0 6px}
+.ver .et input,.ver .et select{min-height:40px}
+.calc{background:var(--bg);border-radius:10px;padding:16px;color:var(--ink)}
+.calc h2{font-size:22px;margin-bottom:10px}
+.calc .glob{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.calc .glob li{border:0;display:block;font-size:15px}
+.calc .glob b{display:inline-block;min-width:5.5em}
+.calc .ok{color:light-dark(#1d7a3a,#5fd58a)}.calc .ko{color:var(--acc)}
+.calc .glob li.ok,.calc .glob li.ko{color:var(--ink)}.calc .glob li.ok b{color:light-dark(#1d7a3a,#5fd58a)}.calc .glob li.ko b{color:var(--acc)}
+.calc tr[data-sel]{cursor:pointer}.calc td.ko{min-width:200px}.calc td{font-size:14px}.calc .note{margin-top:12px}
+:root{--tag:light-dark(#1240e0,#8aa6ff);--grid:light-dark(#c3cdee,#2c3863)}
+.stage{background:var(--pale);border-radius:12px;padding:clamp(10px,2vw,24px);overflow-x:auto}
+.stage svg.uf{background:#fff;border-radius:6px;max-width:none}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{border-radius:999px}
+.tabs button[aria-pressed=true]{background:var(--cob);border-color:var(--cob);color:#fff}
+.uf text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:#1b1d22;dominant-baseline:central}
+.uf .ln{fill:none;stroke:#1b1d22;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.uf .bus{stroke-width:3.2}
+.uf .d{stroke-dasharray:3 2.5}
+.uf g[data-id]{cursor:pointer}
+.stage svg{display:block;width:100%;height:auto;max-width:900px;margin:auto}
+.stat{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:var(--mut)}
+.stat b{color:var(--ink);font-size:20px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.warn{color:var(--acc);font-weight:600}
+.sign{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px;padding:14px;border:1px solid var(--line);border-radius:12px}
+.sign label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mut)}
+.sign .fir{border-bottom:1px solid var(--ink);min-height:44px}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line)}
+th{color:var(--mut);font-weight:500}
+td.n{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:17px;width:3em}
+td.p{color:var(--mut)}
+.fv text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-anchor:middle;dominant-baseline:central;fill:#1b1d22}
+.fv g[data-id]{cursor:pointer}
+.note{font-size:13px;color:var(--mut);margin:0}
+.how ol{margin:0;padding:12px 14px 4px 34px;font-size:15px;max-width:80ch}.how li{margin-bottom:6px}.how .note{padding:0 14px 14px}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.view{order:-1}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+
+#lib{display:none}
+body[data-view=simbolos] #lib{display:block}
+body[data-view=simbolos] .side,body[data-view=simbolos] #stage,body[data-view=simbolos] #stat,body[data-view=simbolos] .sign,body[data-view=simbolos] .bomp,body[data-view=simbolos] .how,body[data-view=simbolos] .bar{display:none}
+body[data-view=simbolos] .app{grid-template-columns:minmax(0,1fr)}
+#lib .lbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#lib input[type=search]{font:16px system-ui,sans-serif;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);flex:1 1 220px;max-width:340px}
+#stat .pdb{display:flex;flex-wrap:wrap;gap:6px;flex-basis:100%;order:-1}#stat .pdb button{min-height:40px}
+#lib .chips,#pfls{display:flex;flex-wrap:wrap;gap:6px}#pfls{padding:12px 14px 0}#pfls button{border-radius:999px}#pfls button[aria-pressed=true]{background:var(--cob);border-color:var(--cob);color:#fff}.ck2 span{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:14px;min-height:36px}
+#lib .chips button{border-radius:999px}
+#lib .chips button[aria-pressed=true]{background:var(--cob);border-color:var(--cob);color:#fff}
+#lib .lbar label{display:flex;gap:6px;align-items:center;font-size:14px;min-height:44px;cursor:pointer}
+#lib .lbar label input{width:18px;height:18px;accent-color:var(--cob)}
+#lib section{margin-top:24px}
+#lib h2{font-size:22px;display:flex;gap:10px;align-items:baseline}
+#lib h2 small{font:400 14px system-ui,sans-serif;color:var(--mut)}
+#lib .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:12px;margin-top:12px}
+.card{all:unset;box-sizing:border-box;display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer}
+.card:hover{border-color:var(--cob)}
+.card:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.card .art{background:var(--pale);display:grid;place-items:center;height:160px;padding:8px}
+.card .art svg{max-width:100%;height:auto;max-height:144px}
+.card .nm{padding:10px 12px 12px;display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:500;line-height:1.3}
+.card .nm span{color:var(--tag);font-weight:600;white-space:nowrap}
+.sym{color:var(--ink);overflow:visible}
+.sym .s{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sym .d{stroke-dasharray:4 3}
+.sym .f{fill:currentColor}
+.sym text{fill:currentColor;stroke:none;font-family:system-ui,sans-serif;text-anchor:middle;dominant-baseline:central}
+.sym .pin{fill:var(--acc)}
+.sym .pl{font-size:9px;fill:var(--mut);text-anchor:start;dominant-baseline:auto}
+.sym .pl.r{text-anchor:end}
+.sym .tag{fill:var(--tag);font-weight:600;font-size:12px;text-anchor:end}
+body.nopins .pin{display:none}
+body.nogrid .gr{display:none}
+dialog{border:0;border-radius:14px;padding:0;width:min(760px,calc(100% - 24px));max-height:calc(100% - 24px);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(5,10,30,.55)}
+.dh{background:var(--cob);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.dh h2{font-size:22px}
+.dh button{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+.db{padding:20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.big{background:var(--pale);border-radius:10px;display:grid;place-items:center;padding:16px;min-height:240px}
+.big svg{max-width:100%;height:auto}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 14px;font-size:14px}
+dt{color:var(--mut)}dd{margin:0;font-weight:500}
+.js{grid-column:1/-1}
+.js div{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-weight:600}
+pre{overflow-x:auto;background:var(--pale);border-radius:8px;padding:12px;font-size:12.5px;margin:0;max-height:260px}
+@media(max-width:620px){.db{grid-template-columns:minmax(0,1fr)}}
+.mob{display:none}
+@media(max-width:700px){
+  .mob{display:inline-flex}
+  header.top{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;padding:8px 12px!important;gap:8px!important}
+  header.top::-webkit-scrollbar{display:none}
+  header.top .brand{font-size:16px;white-space:nowrap;flex:none}header.top .pname,header.top .sp{display:none}
+  header.top button,header.top label.up{white-space:nowrap;flex:none}
+  .bar{display:none}body.showbar .bar{display:flex}
+  .app{display:flex;flex-direction:column;padding:12px;gap:12px}
+  .view{display:contents}
+  .tabs{order:1;position:sticky;top:0;z-index:5;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;background:var(--bg);padding:8px 0;margin:-4px 0}
+  .tabs::-webkit-scrollbar{display:none}.tabs button{flex:none;white-space:nowrap}
+  #stat{order:2}#bmsg{order:3}#lib{order:4}#stage{order:5}
+  .side{order:6}.sign{order:7}.bomp{order:8}details.how{order:9}
+  .panel{scroll-margin-top:64px}
+  .bomp .tbl{display:none}body.showbom .bomp .tbl{display:block}
+}
+/* app */
+header.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px max(4vw,16px)}
+header.top .brand{font-size:20px;font-weight:700;margin-right:6px}
+header.top .pname{color:#dfe6ff;font-size:15px}
+header.top button,header.top .up{background:transparent!important;color:#fff!important;border:1px solid rgba(255,255,255,.55);border-radius:8px}
+header.top button.pri{background:#fff!important;color:var(--cob)!important;border-color:#fff}
+.pb{padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+.tpl{display:flex;flex-wrap:wrap;gap:8px}
+#plist li,#tlist li{padding:8px 12px;gap:8px;flex-wrap:wrap}
+#plist li .pn,#tlist li .pn{flex:1 1 200px;display:flex;flex-direction:column}
+#plist li .pn span,#tlist li .pn span{font-size:13px;color:var(--mut)}
+#plist li.on{background:var(--sel)}
+body.embed #pguard{display:none!important}
+details.how summary{padding:12px 14px;font-weight:600;cursor:pointer}
+#print{display:none}
+@media print{
+  @page{size:A4 landscape;margin:10mm}
+  body>*:not(#print){display:none!important}
+  html,body{background:#fff!important;color:#000!important}
+  #print{display:block}
+  .sheet{break-after:page;height:189mm;display:flex;flex-direction:column;gap:3mm;border:.6mm solid #000;padding:4mm;box-sizing:border-box;overflow:hidden}
+  .sbody{flex:1;min-height:0;display:flex;gap:5mm;overflow:hidden}
+  .sbody>.sv{flex:1}
+  .ph{font-size:15pt;color:#000;margin:0 0 1mm}
+  .cov{flex:1;display:grid;grid-template-columns:1.25fr 1fr;gap:10mm;align-items:start;padding:6mm 4mm 0}
+  .cov h1{font-size:26pt;line-height:1.15;margin:0 0 3mm;color:#000}
+  .cov .sub{font-size:13pt;color:#333;margin:0 0 8mm;letter-spacing:.02em;text-transform:uppercase}
+  .cov dl{display:grid;grid-template-columns:auto 1fr;gap:2mm 6mm;font-size:11pt;margin:0;color:#000}
+  .cov dt{color:#555}.cov dd{margin:0;font-weight:600}
+  .cov .lg{max-height:22mm;max-width:70mm;margin-bottom:8mm;display:block}
+  .idx{width:100%;border-collapse:collapse;font-size:11pt;color:#000}
+  .idx th,.idx td{border-bottom:.3mm solid #000;padding:2mm 1mm;text-align:left}
+  .idx td:first-child,.idx th:first-child{width:14mm}
+  .idx td:last-child,.idx th:last-child{text-align:right;width:22mm}
+  .pleg{width:66mm;flex:none;font-size:7.5pt;color:#000;display:flex;flex-direction:column;gap:.8mm}
+  .pleg .g2{display:grid;grid-template-columns:1fr 1fr;gap:.8mm 2mm}
+  .pleg b{font-size:10pt;margin:1mm 0}
+  .pleg div{display:flex;align-items:center;gap:2mm}
+  .pleg svg{width:5mm;height:5mm;flex:none;overflow:visible}
+  .pleg i{width:3mm;height:3mm;flex:none;border-radius:.5mm}
+  .psv{flex:1;display:flex;align-items:flex-start;justify-content:center;min-width:0}
+  .psv svg{max-width:none!important}
+  .calc{background:#fff!important;padding:0!important}
+  .calc h2{font-size:13pt!important;margin-bottom:2mm!important}
+  .calc .glob{gap:1mm!important;margin-bottom:3mm!important}
+  .calc .glob li,.calc td,.calc th{font-size:8.5pt!important;color:#000!important}
+  .calc table{width:100%;border-collapse:collapse}.calc th,.calc td{border-bottom:.2mm solid #999;padding:1mm 1.5mm;text-align:left}
+  .calc .note{font-size:7.5pt!important}
+  .calc .tbl{overflow:visible!important}
+  .ver h3{font-size:9.5pt!important;margin:1.5mm 0 1mm!important}
+  .blank{display:inline-block;width:16mm;height:4mm;border-bottom:.25mm solid #000}.blank.w{width:40mm}
+  .ver .et td,.ver .et th{font-size:8pt!important;padding:.6mm 1.5mm!important}
+  .mem{padding:0!important;max-width:none!important;background:#fff!important;color:#000!important;columns:2;column-gap:8mm}
+  .mem h2{font-size:11pt!important;margin:2mm 0 1.5mm!important;break-after:avoid}
+  .mem h3{font-size:9.5pt!important;margin:2mm 0 1mm!important}
+  .mem p,.mem th,.mem td{font-size:8pt!important;color:#000!important;line-height:1.35}
+  .mem th,.mem td{padding:.8mm 1.5mm!important;border-bottom:.2mm solid #999!important}
+  .mem table{break-inside:auto}
+  .mem.one{columns:1}
+  .enl h2{font-size:11pt!important;margin:2mm 0 1mm!important}
+  .enl .egrid{display:grid;grid-template-columns:repeat(3,1fr);gap:1mm 4mm;margin:1mm 0 2mm!important;font-size:8pt}
+  .enl .egrid label{color:#000!important;font-size:8pt!important;display:block}
+  .enl .glob li{font-size:8pt!important}
+  .enl .glob{margin:1mm 0 2mm!important}
+  .cli{display:grid;grid-template-columns:1fr 1fr;gap:6mm;height:100%}
+  .ccard{border:.3mm dashed #000;border-radius:2mm;padding:4mm 5mm;color:#000;font-size:8pt;line-height:1.35;overflow:hidden;position:relative}
+  .ccard h3{font-size:12pt;margin:0 0 1.5mm}
+  .ccard .sm{font-size:7.5pt;color:#333;margin:0 0 2mm}
+  .ccard ul{margin:0;padding-left:4mm;list-style:disc}.ccard li{margin:0 0 1mm;display:list-item!important;padding:0!important;border:0!important}
+  .fvp{display:grid;grid-template-columns:1fr 1fr;gap:5mm}.fvp .egrid{grid-template-columns:1fr 1fr!important}
+  .fvp h3{margin-top:0!important}
+  .ccard .esq ul{padding-left:4mm;margin-top:.5mm}.ccard .esq span{color:#444}
+  .ccard .qr{position:absolute;right:4mm;bottom:4mm;display:flex;flex-direction:column;align-items:center;font-size:6.5pt;width:30mm;text-align:center}
+  .ccard .ct{margin-top:2mm;font-size:8pt}
+  .ccard .fc{margin-top:2mm;display:flex;align-items:flex-end;gap:3mm;font-size:7.5pt}.ccard .fc img{height:12mm}.ccard .fc i{display:inline-block;width:40mm;height:10mm;border-bottom:.25mm solid #000}
+  .lbls{display:flex;flex-direction:column;gap:6mm;padding-top:2mm}
+  .lbl{display:flex;border:.25mm solid #000;width:max-content}
+  .lbl div{height:13mm;box-sizing:border-box;border-right:.25mm dashed #000;padding:.8mm 1mm;overflow:hidden;font-size:6pt;line-height:1.15;color:#000;text-align:center}
+  .lbl div:last-child{border-right:0}
+  .lbl b{display:block;font-size:8pt}
+  .lbl em{display:block;font-style:normal;font-size:5.5pt;color:#333}
+  .lbl-h{font-size:8pt;color:#000;margin:0 0 1mm}
+  .sheet:last-child{break-after:auto}
+  .sheet h2{font-size:16pt;color:#000}
+  .sv{flex:1;min-height:0}
+  .sv svg{width:100%!important;height:100%!important;max-width:none!important;background:#fff}
+  .caj{width:100%;border-collapse:collapse;font-size:7.5pt;table-layout:fixed;flex:none}
+  .caj td{border:.35mm solid #000;padding:1mm 2mm;vertical-align:top;color:#000;height:9mm;overflow:hidden}
+  .caj small{display:block;color:#444;font-size:6.5pt;text-transform:uppercase;letter-spacing:.03em}
+  .caj b{font-size:8.5pt}
+  .caj .tt b{font-size:11pt}
+  .caj .hj{text-align:center;vertical-align:middle}.caj .hj b{font-size:15pt}
+  .caj .fi{padding:.5mm 1mm}.caj .fi img{display:block;max-height:7mm;max-width:100%}
+  .caj .lgc{text-align:center;vertical-align:middle}.caj .lgc img{max-width:100%;max-height:13mm}
+  .pt th,.pt td{border-bottom:1px solid #999;color:#000;padding:1.5mm 2mm;font-size:9.5pt;text-align:left}
+  .pt td::before{display:none!important}
+}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <span class="brand">Cuadros eléctricos</span>
+  <span class="pname" id="pname"></span>
+  <span class="sp"></span>
+  <button id="bbar" class="mob" aria-expanded="false">Ajustes del cuadro</button>
+  <button id="bproj">Proyectos</button>
+  <button id="bdat">Datos</button>
+  <label class="up">Abrir archivo<input type="file" id="bopen" accept=".json,application/json"></label>
+  <button id="bsave">Guardar archivo</button>
+  <button id="bprint" class="pri">Imprimir / PDF</button>
+</header>
+<div class="bar">
+  <label>Instalación<input type="text" id="inst"></label>
+  <label>Filas<select id="filas"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+  <label>Módulos por fila<select id="mods"><option>8</option><option>12</option><option>13</option><option>18</option><option>24</option></select></label>
+  <label>Gama<select id="gama"><option>Resi9</option><option>Acti9</option></select></label>
+  <span class="sp"></span>
+  <label class="up">Cargar imágenes por referencia<input type="file" id="bulk" multiple accept="image/png,image/jpeg,image/webp,image/svg+xml"></label>
+  <button id="noimgs">Quitar imágenes</button>
+  <button id="undo">Deshacer</button>
+</div>
+<div class="app">
+  <div class="side">
+    <div class="panel">
+      <h2>Aparatos <small id="cnt"></small></h2>
+      <ul id="list"></ul>
+      <div class="add"><select id="ntipo" aria-label="Tipo de aparato a añadir"></select><button id="nadd">Añadir</button></div>
+      <div class="add" style="border-top:0;padding-top:0"><select id="qtipo" aria-label="Circuito tipo a añadir"></select><button id="qadd" class="pri">Añadir circuito</button></div>
+      <div class="add" style="border-top:0;padding-top:0"><button id="renum" style="flex:1">Numerar circuitos y cables</button><button id="bal" title="Solo en instalaciones trifásicas">Repartir fases</button></div>
+    </div>
+    <div class="panel">
+      <h2 id="fh">Propiedades</h2>
+      <div class="fm" id="form"></div>
+    </div>
+  </div>
+  <div class="side" id="pside">
+    <div class="panel"><h2>Plantas</h2><div class="chips" id="pfls"></div><div class="fm">
+      <label class="w">Nombre de la planta<input type="text" id="pfn"></label>
+      <button id="pfdup" title="Crea otra planta con las mismas estancias, puertas y ventanas">Duplicar</button><button id="pfdel" class="del" style="grid-column:auto">Borrar planta</button>
+      <button id="pfup" title="Mover esta planta antes">◀ Antes</button><button id="pfdn" title="Mover esta planta después">Después ▶</button>
+    </div></div>
+    <div class="panel"><h2>Herramientas</h2><div class="tools" id="ptools"></div>
+      <label class="pc">Circuito para los puntos nuevos<select id="pcir"></select></label>
+      <label class="pc">Rejilla para las paredes<select id="pgrid"><option value="0.05">5 cm</option><option value="0.1">10 cm</option><option value="0.25">25 cm</option><option value="0.5">50 cm</option></select></label>
+      <label class="pc ck2"><span><input type="checkbox" id="porto"> Paredes rectas (solo horizontales y verticales)</span></label></div>
+    <div class="panel"><h2 id="pph">Selección</h2><div class="fm" id="pform"></div></div>
+    <div class="panel"><h2>Puntos por circuito</h2><ul id="pleg"></ul></div>
+    <div class="panel"><h2>Plano</h2><div class="fm">
+      <label class="ck w"><input type="checkbox" id="pcot"> Medidas de las paredes en el plano</label>
+      <label>Ancho (m)<input type="number" id="pw" min="2" max="60" step="0.5"></label>
+      <label>Fondo (m)<input type="number" id="ph" min="2" max="60" step="0.5"></label>
+      <div class="w imgbox"><b>Plano de fondo</b><span>Una imagen o captura del plano de la vivienda para dibujar encima.</span><div class="row"><label class="up">Cargar imagen<input type="file" id="pbg" accept="image/png,image/jpeg,image/webp"></label><button id="pbgx">Quitar fondo</button></div></div>
+      <label>Ancho del fondo (m)<input type="number" id="pbgw" min="1" step="0.1"></label>
+      <label>Opacidad<input type="range" id="pbgo" min="0.05" max="1" step="0.05"></label>
+    </div></div>
+  </div>
+  <div class="view">
+    <div class="tabs" id="tabs"><button data-v="planta" aria-pressed="false">Planta</button><button data-v="frente" aria-pressed="true">Vista frontal</button><button data-v="unifilar" aria-pressed="false">Esquema unifilar</button><button data-v="enlace" aria-pressed="false">Enlace y tierra</button><button data-v="fv" aria-pressed="false">Fotovoltaica</button><button data-v="verif" aria-pressed="false">Verificaciones</button><button data-v="memoria" aria-pressed="false">Memoria</button><button data-v="calculos" aria-pressed="false">Cálculos</button><button data-v="simbolos" aria-pressed="false">Símbolos</button></div>
+    <div class="stat" id="stat"></div>
+    <p class="note" id="bmsg" role="status"></p>
+    <div id="lib">
+      <div class="lbar">
+        <input type="search" id="lq" placeholder="Buscar: bobina, -Q, A1…" aria-label="Buscar símbolo">
+        <label><input type="checkbox" id="lpins" checked> Puntos de conexión</label>
+        <label><input type="checkbox" id="lgrd" checked> Rejilla</label>
+        <button id="lall">Copiar biblioteca (JSON)</button>
+      </div>
+      <div class="chips" id="lchips" style="margin-top:10px"></div>
+      <div id="libmain"></div>
+      <p class="note" style="margin-top:24px">Símbolos según IEC 60617; letras de identificación según IEC 81346-2. Los puntos rojos son los puntos de conexión. Haz clic en un símbolo para ver su definición.</p>
+    </div>
+    <div class="stage" id="stage"></div>
+    <div class="sign">
+      <label>Instalador<input type="text" id="inst2" placeholder="Nombre y nº de instalador"></label>
+      <label>Fecha<input type="text" id="fecha"></label>
+      <label>Firma de conformidad<span class="fir"></span></label>
+    </div>
+    <div class="panel bomp">
+      <h2>Lista de materiales <small>cuadro, mecanismos del plano, cable y tubo</small></h2>
+      <div class="add" style="border-top:0;align-items:end;flex-wrap:wrap"><label style="display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:3px">Margen de cable y tubo (%)<input type="number" id="margen" min="0" max="100" step="1" style="width:7em"></label><button id="bcsv" class="pri">Exportar pedido (Excel)</button><button id="bbom" class="mob" aria-expanded="false">Ver la lista</button></div>
+      <div class="tbl"><table class="stack" id="bom"></table></div>
+    </div>
+    <details class="panel how"><summary>Cómo poner imágenes reales de los aparatos</summary><ol>
+<li><b>La forma rápida:</b> pon a cada archivo de imagen el nombre de su referencia (por ejemplo <code>R9F12616.png</code>) y pulsa <b>Cargar imágenes por referencia</b> arriba. Puedes seleccionar varias a la vez y cada una va a los aparatos que tienen esa referencia.</li>
+<li>En la web de Schneider Electric, busca la referencia del aparato (por ejemplo, un magnetotérmico Resi9 1P+N C16) y descarga la imagen de la vista frontal en PNG o JPG, o el dibujo 2D si está en SVG.</li>
+<li>Selecciona el aparato en el cuadro y pulsa <b>Cargar imagen</b>. Los márgenes blancos se recortan solos y el aparato se ajusta a su ancho en módulos.</li>
+<li>Con la casilla marcada, la imagen sirve para todos los aparatos de ese tipo y polos. Desmárcala para usar una imagen distinta por calibre (C10, C16…), ya que el calibre viene impreso en el frontal.</li>
+<li>Escribe la referencia en su campo para que aparezca en la lista de materiales.</li></ol>
+<p class="note">Las imágenes se guardan solo en este navegador y no salen de tu equipo. Sin imagen, el aparato se dibuja con el estilo genérico.</p></details>
+  </div>
+</div>
+
+<dialog id="pdlg" aria-labelledby="pdt"><div class="dh"><h2 id="pdt">Proyectos</h2><button id="pclose">Cerrar</button></div>
+<div class="pb">
+  <div><b>Nuevo proyecto</b><div class="tpl" style="margin-top:8px"><button data-t="vacio">Vacío</button><button data-t="basica">Vivienda, electrificación básica</button><button data-t="ejemplo">Ejemplo completo</button></div></div>
+  <div><b>Mis plantillas</b><ul id="tlist" style="margin-top:8px;border:1px solid var(--line);border-radius:10px"></ul><button id="tsave" style="margin-top:8px">Guardar el proyecto abierto como plantilla</button></div>
+  <div id="pguard"><b>Guardados en este navegador</b><ul id="plist" style="margin-top:8px;border:1px solid var(--line);border-radius:10px"></ul></div>
+  <p class="note" id="pnote">Los proyectos se guardan solos en este navegador. Usa «Guardar archivo» para tener una copia en tu equipo o pasarla a otro dispositivo.</p>
+</div></dialog>
+<dialog id="ddlg" aria-labelledby="ddt"><div class="dh"><h2 id="ddt">Datos del proyecto</h2><button id="dclose">Cerrar</button></div>
+<div class="fm" style="padding:16px 18px">
+  <p class="note w">Estos datos salen en la portada y en el cajetín de todas las hojas del PDF.</p>
+  <label class="w">Título del proyecto<input type="text" data-k="inst"></label>
+  <label>Titular<input type="text" data-k="titular" placeholder="Nombre del propietario"></label>
+  <label>Uso<input type="text" data-k="uso" placeholder="Vivienda"></label>
+  <label>NIF del titular<input type="text" data-k="nif"></label>
+  <label>Referencia catastral<input type="text" data-k="refcat"></label>
+  <label class="w">Emplazamiento<input type="text" data-k="empl" placeholder="Calle, número, localidad"></label>
+  <label>Empresa instaladora<input type="text" data-k="empresa"></label>
+  <label>Nº de registro<input type="text" data-k="nreg"></label>
+  <label>Instalador autorizado<input type="text" data-k="instalador"></label>
+  <label>Dibujado por<input type="text" data-k="autor"></label>
+  <label>Fecha<input type="text" data-k="fecha"></label>
+  <label>Revisión<input type="text" data-k="rev" placeholder="0"></label>
+  <label>Teléfono de la empresa<input type="text" data-k="tel"></label>
+  <label>Correo de la empresa<input type="text" data-k="mail"></label>
+  <label class="w">Enlace al esquema completo (para el QR)<input type="text" data-k="url" placeholder="https://… (opcional)"></label>
+  <label class="w">Garantía<textarea data-k="garantia" rows="2" placeholder="Texto de la garantía que das al cliente (opcional)" style="font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></textarea></label>
+  <label class="w">Nombre de quien firma como cliente<input type="text" data-k="cliNom"></label>
+  <div class="w imgbox"><b>Firmas</b><span id="dfirmas"></span><div class="row"><button id="bfcli">Firma del cliente</button><button id="bfins">Firma del instalador</button></div></div>
+  <div class="w imgbox"><b>Logotipo de tu empresa</b><span id="dlogo">Sale en la portada y en el cajetín.</span><div class="row"><label class="up">Cargar logotipo<input type="file" id="dlogof" accept="image/png,image/jpeg,image/webp,image/svg+xml"></label><button id="dlogox">Quitar logotipo</button></div></div>
+</div></dialog>
+<dialog id="fdlg" aria-labelledby="fdt"><div class="dh"><h2 id="fdt">Firma</h2><button id="fclose">Cancelar</button></div>
+<div class="pb"><p class="note">Firma con el dedo o el ratón dentro del recuadro.</p>
+<canvas id="fcan" width="900" height="360" style="width:100%;aspect-ratio:5/2;background:#fff;border:1px solid var(--line);border-radius:10px;touch-action:none"></canvas>
+<div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button id="fclr">Borrar</button><button id="fdel">Quitar firma guardada</button><button id="fok" class="pri" style="margin-left:auto">Guardar firma</button></div></div></dialog>
+<dialog id="ldlg" aria-labelledby="dt"></dialog>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="gp" x="-5" y="-5" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r=".9" style="fill:var(--grid)"/></pattern></defs></svg>
+<div id="print"></div>
+
+<script>
+{
+// ---------- plano de planta ----------
+const PS={
+  luz:{n:'Punto de luz',g:'<circle class="ln" r="7"/><path class="ln" d="M-5-5L5 5M5-5L-5 5"/>'},
+  aplique:{n:'Aplique de pared',g:'<circle class="ln" r="6"/><path class="ln" d="M-4.2-4.2L4.2 4.2M4.2-4.2L-4.2 4.2M0 6V12"/>'},
+  int:{n:'Interruptor',g:'<circle class="f" r="3.2"/><path class="ln" d="M2.2-2.2L9-9l2.5 2.5"/>'},
+  conm:{n:'Conmutador',g:'<circle class="f" r="3.2"/><path class="ln" d="M2.2-2.2L9-9l2.5 2.5M-2.2 2.2L-9 9l-2.5-2.5"/>'},
+  cruz:{n:'Cruzamiento',g:'<circle class="f" r="3.2"/><path class="ln" d="M2.2-2.2L9-9l2.5 2.5M-2.2 2.2L-9 9l-2.5-2.5M2.2 2.2L9 9l2.5-2.5M-2.2-2.2L-9-9l-2.5 2.5"/>'},
+  pul:{n:'Pulsador',g:'<circle class="ln" r="5.5"/><circle class="f" r="2"/>'},
+  ench:{n:'Base de enchufe 16 A',g:'<path class="ln" d="M-8 3A8 8 0 0 1 8 3M-10 3H10M0-5V-11"/>'},
+  ench25:{n:'Base de enchufe 25 A',g:'<path class="ln" d="M-8 3A8 8 0 0 1 8 3M-10 3H10M0-5V-11"/><text y="-.5" font-size="5.5">25</text>'},
+  tv:{n:'Toma de TV',g:'<circle class="ln" r="7"/><text font-size="6">TV</text>'},
+  datos:{n:'Toma de datos',g:'<rect class="ln" x="-7" y="-6" width="14" height="12"/><text font-size="5">RJ</text>'},
+  det:{n:'Detector de movimiento',g:'<circle class="ln" r="7"/><path class="ln" d="M-3.5 2a3.5 3.5 0 0 1 7 0M-5.5-.5a5.5 5.5 0 0 1 11 0"/>'},
+  timbre:{n:'Timbre',g:'<path class="ln" d="M-6 4Q-6-7 0-7Q6-7 6 4ZM-8 4H8M-1.5 6.5h3"/>'},
+  ve:{n:'Punto de recarga VE',g:'<rect class="ln" x="-9" y="-7" width="18" height="14" rx="2"/><text font-size="6.5" style="font-weight:700">VE</text>'},
+  cuadro:{n:'Cuadro general (CGMP)',g:'<rect class="ln" x="-12" y="-6" width="24" height="12"/><path class="f" d="M-12 6L12-6V6Z"/>'},
+  puerta:{n:'Puerta',arq:1,g:'<path class="ln" d="M-10 9H10M-10 9V-9" style="stroke-width:2"/><path class="ln" d="M-10-9A18 18 0 0 1 8 9" style="stroke-width:1"/>'},
+  ventana:{n:'Ventana',arq:1,g:'<path class="ln" d="M-12-3.5H12M-12 3.5H12M-12 0H12M-12-3.5V3.5M12-3.5V3.5" style="stroke-width:1.2"/>'}
+};
+const isPt=it=>it.t!=='cuadro'&&PS[it.t]&&!PS[it.t].arq;
+function SAMPLEPLAN(){
+  let n=1;const R=(x,y,w,h,nom)=>({id:'r'+n++,x,y,w,h,nom}),I=(t,x,y,cir,r=0)=>({id:'p'+n++,t,x,y,r,cir});
+  const o={w:10,h:8,bg:null,bgOp:.35,bgW:10,rooms:[R(0,0,6,4.5,'Salón-comedor'),R(6,0,4,4.5,'Cocina'),R(0,4.5,4,3.5,'Dormitorio'),R(4,4.5,2.5,3.5,'Baño'),R(6.5,4.5,3.5,3.5,'Pasillo')],
+  items:[I('luz',3,2.25,'d4'),I('int',5.7,4.2,'d4'),I('ench',.25,1.2,'d5',90),I('ench',.25,3.4,'d5',90),I('ench',3,.25,'d5',180),I('ench',5.75,1.5,'d5',270),I('tv',3,4.2,''),
+   I('luz',8,2.25,'d4'),I('int',6.3,4.2,'d4'),I('ench25',8,.25,'d7',180),I('ench',9.75,1.5,'d8',270),I('ench',9,.25,'d5',180),
+   I('luz',2,6.25,'d4'),I('conm',3.4,4.85,'d4'),I('conm',.35,7.65,'d4'),I('ench',.25,6,'d5',90),I('ench',3.75,6.6,'d5',270),I('ench',2,7.75,'d9'),
+   I('luz',5.25,6.25,'d4'),I('int',5.4,4.85,'d4'),I('ench',6.25,6,'d5',270),
+   I('luz',8.25,6.25,'d4'),I('det',8.05,5.15,'d4'),I('timbre',9.65,4.85,''),I('cuadro',9.55,7.7,'')]};
+  o.n=n;return o;
+}
+const PCOL=['#1240e0','#d8312a','#1d8a4a','#c27a00','#8a3ec2','#0b8a9a','#c2185b','#6b7a00','#6d4c41','#455a64'];
+const PSC=50,PM=34;
+let ptool='sel',psel=null,pdrag=null,pcir='',pvsel=null,pdraw=null,pgrid=.1,porto=true;
+const PL=()=>st.plans[st.pi]||st.plans[0];
+const allItems=()=>st.plans.flatMap(p=>p.items),allRooms=()=>st.plans.flatMap(p=>p.rooms);
+const pcircs=()=>st.devs.filter(d=>!['iga','dif','spd'].includes(d.tipo));
+const pcol=id=>{const i=pcircs().findIndex(d=>d.id===id);return i<0?'#7a8087':PCOL[i%PCOL.length];};
+function planCount(P){const c={};if(!st.plans)return c;for(const it of P?P.items:allItems())if(it.cir&&isPt(it))c[it.cir]=(c[it.cir]||0)+1;return c;}
+const r2=v=>Math.round(v*100)/100;
+const snap=(v,g)=>Math.round(v/g)*g;
+// geometría de las estancias (polígonos en metros)
+const areaOf=r=>{let a=0;const p=r.pts;for(let i=0;i<p.length;i++){const q=p[i],w=p[(i+1)%p.length];a+=q[0]*w[1]-w[0]*q[1];}return Math.abs(a)/2;};
+const perOf=r=>r.pts.reduce((a,q,i)=>{const w=r.pts[(i+1)%r.pts.length];return a+Math.hypot(w[0]-q[0],w[1]-q[1]);},0);
+function inPoly(x,y,p){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [xi,yi]=p[i],[xj,yj]=p[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c;}return c;}
+function segD(x,y,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/l)):0,px=a[0]+t*dx,py=a[1]+t*dy;return {d:Math.hypot(x-px,y-py),x:px,y:py};}
+function labPt(r,items){
+  const p=r.pts,xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),k=Math.max(x1-x0,y1-y0)/24||.1;
+  let best=null,bd=-1;
+  for(let x=x0+k/2;x<x1;x+=k)for(let y=y0+k/2;y<y1;y+=k){
+    if(!inPoly(x,y,p))continue;let d=1e9;
+    for(let i=0;i<p.length;i++)d=Math.min(d,segD(x,y,p[i],p[(i+1)%p.length]).d);
+    for(const it of items)d=Math.min(d,Math.hypot((it.x-x)/1.6,(it.y-y)*1.4)-.12);
+    if(d>bd){bd=d;best=[x,y];}
+  }
+  return best||[(x0+x1)/2,(y0+y1)/2];
+}
+function snapPt(p,room,vi){
+  const P=PL();let b=null,bd=.2;
+  for(const r of P.rooms)r.pts.forEach((q,i)=>{if(r===room&&i===vi)return;const d=Math.hypot(q[0]-p.x,q[1]-p.y);if(d<bd){bd=d;b=q;}});
+  return b?[b[0],b[1]]:[r2(Math.max(0,snap(p.x,pgrid))),r2(Math.max(0,snap(p.y,pgrid)))];
+}
+const ortho=(a,q)=>Math.abs(q[0]-a[0])>=Math.abs(q[1]-a[1])?[q[0],a[1]]:[a[0],q[1]];
+function snapWall(p){
+  let b=null,bd=.4;
+  for(const r of PL().rooms)r.pts.forEach((q,i)=>{const w=r.pts[(i+1)%r.pts.length],s=segD(p.x,p.y,q,w);if(s.d<bd){bd=s.d;b={x:r2(s.x),y:r2(s.y),r:(Math.round(Math.atan2(w[1]-q[1],w[0]-q[0])*180/Math.PI)+360)%360};}});
+  return b;
+}
+const fmM=v=>(Math.round(v*100)/100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
+function dimsSvg(r,on){
+  let s='';const p=r.pts;
+  for(let i=0;i<p.length;i++){
+    const a=p[i],b=p[(i+1)%p.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<.3)continue;
+    const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;let nx=-(b[1]-a[1])/L,ny=(b[0]-a[0])/L;
+    if(!inPoly(mx+nx*.05,my+ny*.05,p)){nx=-nx;ny=-ny;}
+    let ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<=-90)ang+=180;
+    const X=PM+mx*PSC+nx*(on?17:11),Y=PM+my*PSC+ny*(on?17:11);
+    s+=`<text x="${X.toFixed(1)}" y="${Y.toFixed(1)}" font-size="8.5" transform="rotate(${ang.toFixed(1)} ${X.toFixed(1)} ${Y.toFixed(1)})" style="fill:${on?'#1240e0':'#5b6275'}${on?';font-weight:700':''}">${fmM(L)}</text>`;
+  }
+  return s;
+}
+function arqG(it,on){
+  const W=(+it.w||.8)*PSC,h=W/2,sel=on?' stroke="#1240e0" stroke-dasharray="4 3"':'',fill=on?'rgba(18,64,224,.08)':'rgba(255,255,255,.01)';
+  if(it.t==='puerta')return `<rect x="${-h-4}" y="${-W-4}" width="${W+8}" height="${W+8}" fill="${fill}"${sel}/><path d="M${-h} 0H${h}" stroke="#fff" stroke-width="7"/><path class="ln" d="M${-h} -3.5V3.5M${h} -3.5V3.5M${-h} 0V${-W}" style="stroke-width:1.6"/><path class="ln" d="M${-h} ${-W}A${W} ${W} 0 0 1 ${h} 0" style="stroke-width:.8"/>`;
+  return `<rect x="${-h-4}" y="-9" width="${W+8}" height="18" fill="${fill}"${sel}/><path d="M${-h} 0H${h}" stroke="#fff" stroke-width="7"/><path class="ln" d="M${-h} -3.5H${h}M${-h} 3.5H${h}M${-h} 0H${h}M${-h} -3.5V3.5M${h} -3.5V3.5" style="stroke-width:1"/>`;
+}
+function planSvg(pr,P){
+  P=P||PL();const W=P.w*PSC+2*PM,H=P.h*PSC+2*PM,X=x=>(PM+x*PSC).toFixed(1),Y=y=>(PM+y*PSC).toFixed(1),cot=st.cotas===true;
+  let s=`<svg class="pl" id="${pr?'':'plsvg'}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="${pr?'':`width:max(100%,${Math.round(W*.7)}px);height:auto;`}touch-action:none" role="img" aria-label="Plano de planta: ${esc(P.nom||'')}">`;
+  s+=`<rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/>`;
+  if(P.bg)s+=`<image href="${P.bg}" x="${PM}" y="${PM}" width="${P.bgW*PSC}" height="${P.h*PSC*4}" preserveAspectRatio="xMinYMin meet" opacity="${P.bgOp}"/>`;
+  if(!pr){const g0=pgrid>=.25?pgrid:.5;let g='';for(let x=0;x<=P.w/g0+1e-6;x++)g+=`M${PM+x*g0*PSC} ${PM}V${PM+P.h*PSC}`;for(let y=0;y<=P.h/g0+1e-6;y++)g+=`M${PM} ${PM+y*g0*PSC}H${PM+P.w*PSC}`;s+=`<path d="${g}" stroke="#e3e8f3" stroke-width=".8" fill="none"/>`;}
+  s+=`<rect x="${PM}" y="${PM}" width="${P.w*PSC}" height="${P.h*PSC}" fill="none" stroke="#b9c2d6" stroke-dasharray="4 4"/>`;
+  s+=`<text x="${PM+P.w*PSC/2}" y="${PM/2}" font-size="11" style="fill:#5b6275">${nf(P.w.toFixed(2))} m</text><text x="${PM/2}" y="${PM+P.h*PSC/2}" font-size="11" transform="rotate(-90 ${PM/2} ${PM+P.h*PSC/2})" style="fill:#5b6275">${nf(P.h.toFixed(2))} m</text>`;
+  const selR=!pr&&psel&&psel.k==='r'?P.rooms.find(r=>r.id===psel.id):null;
+  for(const r of P.rooms){
+    const on=r===selR,d='M'+r.pts.map(q=>X(q[0])+' '+Y(q[1])).join('L')+'Z';
+    s+=`<g data-pr="${esc(r.id)}"><path d="${d}" fill="${on?'rgba(18,64,224,.06)':'rgba(255,255,255,.01)'}" stroke="${on?'#1240e0':'#2b2f33'}" stroke-width="${on?4:5}" stroke-linejoin="miter"/></g>`;
+  }
+  const pts=P.items.filter(it=>PS[it.t]&&!PS[it.t].arq);
+  for(const r of P.rooms){
+    if(r.pts.length<3)continue;
+    const [lx,ly]=labPt(r,pts.filter(it=>inPoly(it.x,it.y,r.pts)));
+    s+=`<text x="${X(lx)}" y="${(PM+ly*PSC-6).toFixed(1)}" font-size="11.5" style="fill:#2b2f33;font-weight:600;pointer-events:none">${esc(r.nom)}</text><text x="${X(lx)}" y="${(PM+ly*PSC+7).toFixed(1)}" font-size="9.5" style="fill:#6b7176;pointer-events:none">${fmM(areaOf(r))} m²</text>`;
+    if(cot||r===selR)s+=`<g style="pointer-events:none">${dimsSvg(r,r===selR)}</g>`;
+  }
+  for(const it of P.items){
+    if(!PS[it.t]||!PS[it.t].arq)continue;const on=!pr&&psel&&psel.k==='i'&&psel.id===it.id;
+    s+=`<g data-pi="${esc(it.id)}" transform="translate(${X(it.x)} ${Y(it.y)}) rotate(${+it.r||0})${it.f?' scale(-1 1)':''}" style="color:#2b2f33">${arqG(it,on)}</g>`;
+  }
+  for(const it of pts){
+    const on=!pr&&psel&&psel.k==='i'&&psel.id===it.id,d=st.devs.find(v=>v.id===it.cir),XX=PM+it.x*PSC,YY=PM+it.y*PSC;
+    s+=`<g data-pi="${esc(it.id)}" transform="translate(${XX} ${YY}) rotate(${+it.r||0})" style="color:${pcol(it.cir)}"${it.exist?' opacity=".4"':''}>${on?'<circle r="15" fill="rgba(18,64,224,.08)" stroke="#1240e0" stroke-dasharray="4 3"/>':'<circle r="13" fill="rgba(255,255,255,.01)"/>'}${PS[it.t].g}</g>`;
+    if(d&&it.t!=='cuadro')s+=`<text x="${XX+11}" y="${YY+12}" font-size="7.5" style="fill:${pcol(it.cir)};text-anchor:start;font-weight:600">${esc(d.cod)}</text>`;
+  }
+  if(selR){
+    const p=selR.pts;
+    p.forEach((q,i)=>{const w=p[(i+1)%p.length];s+=`<g data-pe="${i}" data-r="${esc(selR.id)}" style="cursor:copy"><circle cx="${X((q[0]+w[0])/2)}" cy="${Y((q[1]+w[1])/2)}" r="9" fill="rgba(255,255,255,.01)"/><circle cx="${X((q[0]+w[0])/2)}" cy="${Y((q[1]+w[1])/2)}" r="5" fill="#fff" stroke="#1240e0" stroke-width="1.4"/><path d="M${+X((q[0]+w[0])/2)-3} ${Y((q[1]+w[1])/2)}h6M${X((q[0]+w[0])/2)} ${+Y((q[1]+w[1])/2)-3}v6" stroke="#1240e0" stroke-width="1.4"/></g>`;});
+    p.forEach((q,i)=>{s+=`<g data-pv="${i}" data-r="${esc(selR.id)}" style="cursor:move"><circle cx="${X(q[0])}" cy="${Y(q[1])}" r="12" fill="rgba(255,255,255,.01)"/><circle cx="${X(q[0])}" cy="${Y(q[1])}" r="6.5" fill="${pvsel===i?'#1240e0':'#fff'}" stroke="#1240e0" stroke-width="2"/></g>`;});
+  }
+  if(!pr&&pdraw&&pdraw.pts.length){
+    const q=pdraw.pts,c=pdraw.cur,all=c?q.concat([c]):q;
+    s+=`<path d="M${all.map(v=>X(v[0])+' '+Y(v[1])).join('L')}" fill="${q.length>2?'rgba(18,64,224,.06)':'none'}" stroke="#1240e0" stroke-width="3" style="pointer-events:none"/>`;
+    s+=`<circle cx="${X(q[0][0])}" cy="${Y(q[0][1])}" r="${q.length>2?9:5}" fill="${q.length>2?'rgba(18,64,224,.18)':'#1240e0'}" stroke="#1240e0" stroke-width="2" style="pointer-events:none"/>`;
+    for(const v of q.slice(1))s+=`<circle cx="${X(v[0])}" cy="${Y(v[1])}" r="3.5" fill="#1240e0" style="pointer-events:none"/>`;
+    s+=`<g style="pointer-events:none">${dimsSvg({pts:all.length>1?all:q},true).replace(/<text[^>]*>[^<]*<\/text>$/,'')}</g>`;
+  }
+  if(pdrag&&pdrag.k==='new')s+=`<rect x="${PM+Math.min(pdrag.x0,pdrag.x1)*PSC}" y="${PM+Math.min(pdrag.y0,pdrag.y1)*PSC}" width="${Math.abs(pdrag.x1-pdrag.x0)*PSC}" height="${Math.abs(pdrag.y1-pdrag.y0)*PSC}" fill="rgba(18,64,224,.08)" stroke="#1240e0" stroke-width="2" stroke-dasharray="6 4"/>`+(Math.abs(pdrag.x1-pdrag.x0)>=.3&&Math.abs(pdrag.y1-pdrag.y0)>=.3?`<text x="${PM+(pdrag.x0+pdrag.x1)/2*PSC}" y="${PM+(pdrag.y0+pdrag.y1)/2*PSC}" font-size="12" style="fill:#1240e0;font-weight:700">${fmM(Math.abs(pdrag.x1-pdrag.x0))} × ${fmM(Math.abs(pdrag.y1-pdrag.y0))} m</text>`:'');
+  return s+'</svg>';
+}
+function planLegendRows(P){
+  const c=planCount(P),its=P?P.items:allItems();
+  return pcircs().map(d=>({d,n:c[d.id]||0,col:pcol(d.id),max:!P&&ITC[d.ctype]&&ITC[d.ctype].max})).concat([{d:null,n:its.filter(i=>!i.cir&&isPt(i)).length,col:'#7a8087'}]);
+}
+const icon=(k,g)=>`<svg class="ti" viewBox="-14 -14 28 28" aria-hidden="true">${g}</svg>`;
+function renderPside(){
+  const P=PL(),ent=Object.entries(PS),tools=[['sel','Seleccionar','<path class="ln" d="M-6-9L6 1H0l4 8-3 1.5-4-8-4 4Z"/>'],['room','Estancia rectangular','<rect class="ln" x="-10" y="-8" width="20" height="16" style="stroke-width:3"/>'],['poly','Estancia libre','<path class="ln" d="M-10-9H3V-1H10V9H-10Z" style="stroke-width:3"/>'],...ent.filter(e=>e[1].arq).map(([k,v])=>[k,v.n,v.g]),...ent.filter(e=>!e[1].arq).map(([k,v])=>[k,v.n,v.g])];
+  $('ptools').innerHTML=tools.map(([k,n,g])=>`<button data-k="${k}" aria-pressed="${ptool===k}">${icon(k,g)}${esc(n)}</button>`).join('');
+  $('pfls').innerHTML=st.plans.map((p,i)=>`<button data-fi="${i}" aria-pressed="${i===st.pi}">${esc(p.nom||'Planta '+(i+1))}</button>`).join('')+`<button data-fi="new">+ Añadir planta</button>`;
+  $('pfn').value=P.nom||'';$('pfdel').disabled=st.plans.length<2;$('pfup').disabled=!st.pi;$('pfdn').disabled=st.pi>=st.plans.length-1;
+  $('pgrid').value=String(pgrid);$('porto').checked=porto;$('pcot').checked=st.cotas===true;
+  const opts=v=>`<option value="">Sin circuito</option>`+pcircs().map(d=>`<option value="${esc(d.id)}"${v===d.id?' selected':''}>${esc(d.cod+' '+d.nom)}</option>`).join('');
+  if(pcir&&!pcircs().some(d=>d.id===pcir))pcir='';
+  $('pcir').innerHTML=opts(pcir);
+  const it=psel&&psel.k==='i'&&P.items.find(i=>i.id===psel.id),rm=psel&&psel.k==='r'&&P.rooms.find(i=>i.id===psel.id);
+  if(rm&&(pvsel==null||!rm.pts[pvsel]))pvsel=null;
+  if(ptool==='poly'&&pdraw&&pdraw.pts.length){$('pph').textContent='Estancia libre';$('pform').innerHTML=`<p class="note w">${pdraw.pts.length} ${pdraw.pts.length===1?'punto':'puntos'}. Ve tocando cada esquina de la habitación. Para cerrarla toca el primer punto, pulsa «Terminar» o la tecla Intro.</p><button id="pd-ok" class="pri"${pdraw.pts.length<3?' disabled':''}>Terminar estancia</button><button id="pd-undo">Quitar último punto</button><button id="pd-x" class="w">Cancelar</button>`;}
+  else if(it&&PS[it.t].arq){$('pph').textContent=PS[it.t].n;$('pform').innerHTML=`<label class="w">Ancho (m)<input type="number" id="pi-w" min="0.4" max="5" step="0.05" value="${+it.w||.8}"></label><button id="pi-rot">Girar 90°</button>${it.t==='puerta'?'<button id="pi-flip">Invertir</button>':''}<button id="pi-del" class="del" style="grid-column:auto">Borrar</button><p class="note w">Arrástrala a una pared y se coloca sola en ella. Para que abra hacia el otro lado usa «Girar» dos veces o «Invertir».</p>`;}
+  else if(it){$('pph').textContent=PS[it.t].n;$('pform').innerHTML=`<label class="w">Circuito<select id="pi-cir">${opts(it.cir)}</select></label><label class="ck w"><input type="checkbox" id="pi-ex"${it.exist?' checked':''}> Existente (no entra en el pedido)</label><button id="pi-rot">Girar 90°</button><button id="pi-del" class="del" style="grid-column:auto">Borrar</button><p class="note w">Arrástralo para moverlo. Teclas: R gira, Supr borra.</p>`;}
+  else if(rm){const v=pvsel!=null&&rm.pts[pvsel];$('pph').textContent=rm.nom;$('pform').innerHTML=`<label class="w">Nombre<input type="text" id="pr-nom" value="${esc(rm.nom)}"></label><p class="note w">${fmM(areaOf(rm))} m² · perímetro ${fmM(perOf(rm))} m · ${rm.pts.length} esquinas</p>${v?`<label>Esquina ${pvsel+1}: X (m)<input type="number" id="pv-x" step="0.05" min="0" value="${v[0]}"></label><label>Y (m)<input type="number" id="pv-y" step="0.05" min="0" value="${v[1]}"></label><button id="pv-del"${rm.pts.length<4?' disabled':''}>Quitar esquina</button>`:''}<button id="pr-del" class="del"${v?' style="grid-column:auto"':''}>Borrar estancia</button><p class="note w">Arrastra la estancia para moverla. Arrastra los puntos azules para cambiar la forma; los «+» del centro de cada pared añaden una esquina nueva.</p>`;}
+  else{psel=null;$('pph').textContent='Selección';$('pform').innerHTML='<p class="note w"><b>Estancia libre:</b> toca cada esquina de la habitación, con la forma que tenga (en L, con entrantes, en ángulo…). <b>Estancia rectangular:</b> arrastra en el plano. Luego pon puertas, ventanas y mecanismos. Con «Seleccionar» mueves y editas lo que hay.</p>';}
+  $('pleg').innerHTML=planLegendRows().map(r=>`<li><i style="background:${r.col}"></i><span>${r.d?esc(r.d.cod+' '+r.d.nom):'Sin circuito'}</span><em class="${r.max&&r.n>r.max?'ko':''}">${r.n}${r.max?` / ${r.max}`:''}</em></li>`).join('');
+  $('pw').value=P.w;$('ph').value=P.h;$('pbgw').value=P.bgW;$('pbgo').value=P.bgOp;$('pbgx').disabled=!P.bg;
+}
+function toPlan(e){const svg=$('plsvg'),pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());return {x:(p.x-PM)/PSC,y:(p.y-PM)/PSC};}
+function planDel(room){if(!psel)return;const P=PL();
+  if(psel.k==='r'&&pvsel!=null&&!room){const r=P.rooms.find(i=>i.id===psel.id);if(r&&r.pts.length>3){commit(()=>{r.pts.splice(pvsel,1);pvsel=null;});return;}}
+  commit(()=>{if(psel.k==='i')P.items=P.items.filter(i=>i.id!==psel.id);else P.rooms=P.rooms.filter(i=>i.id!==psel.id);psel=null;pvsel=null;});}
+function planRot(){const it=psel&&psel.k==='i'&&PL().items.find(i=>i.id===psel.id);if(it)commit(()=>{it.r=((+it.r||0)+90)%360;});}
+function polyClose(){
+  if(!pdraw||pdraw.pts.length<3){return;}
+  const q=pdraw.pts;pdraw=null;
+  commit(()=>{const P=PL(),r={id:'r'+(P.n++),nom:'Estancia '+(P.rooms.length+1),pts:q};P.rooms.push(r);psel={k:'r',id:r.id};pvsel=null;});
+}
+
+const TIPOS={
+  iga:{n:'Interruptor general automático',polos:['1P+N','2P','3P','4P'],In:[25,32,40,50,63],curva:1,icn:1,def:{polos:'2P',In:40,curva:'C',icn:6000}},
+  spd:{n:'Protector contra sobretensiones',polos:['1P+N','3P+N'],In:[],def:{polos:'1P+N'}},
+  dif:{n:'Interruptor diferencial',polos:['2P','4P'],In:[25,40,63],sens:1,def:{polos:'2P',In:40,sens:30,clase:'A'}},
+  pia:{n:'Magnetotérmico',polos:['1P','1P+N','2P','3P','4P'],In:[6,10,16,20,25,32,40],curva:1,icn:1,def:{polos:'1P+N',In:16,curva:'C',icn:6000}},
+  rcbo:{n:'Magnetotérmico-diferencial',polos:['1P+N'],In:[6,10,16,20,25,32,40],curva:1,icn:1,sens:1,def:{polos:'1P+N',In:16,curva:'C',icn:6000,sens:30,clase:'A'}},
+  ct:{n:'Contactor modular',polos:['2P','4P'],In:[16,20,25,40,63],def:{polos:'2P',In:25},mods:d=>d.In<=25?(d.polos==='2P'?1:2):(d.polos==='2P'?2:3)},
+  tl:{n:'Telerruptor',polos:['1P','2P'],In:[16,32],def:{polos:'1P',In:16},mods:d=>d.In>16?2:1},
+  ih:{n:'Interruptor horario digital',polos:['1 canal','2 canales'],In:[],def:{polos:'1 canal'},mods:()=>2},
+  isw:{n:'Interruptor en carga',polos:['2P','4P'],In:[20,32,40,63],def:{polos:'2P',In:40}}
+};
+const KINDS={'1P':'L','1P+N':'LN','2P':'LL','3P':'LLL','4P':'LLLL','3P+N':'LLLN','1 canal':'L','2 canales':'LL'};
+const mk=(id,cod,nom,tipo,x)=>Object.assign({id,cod,nom,tipo,ref:'',fila:false},TIPOS[tipo].def,x||{});
+const EJ=()=>({inst:'Vivienda unifamiliar',instalador:'',fecha:new Date().toLocaleDateString('es-ES'),filas:2,mods:13,gama:'Resi9',sel:'d4',n:10,devs:[
+  mk('d1','Q0','General','iga',{In:32,ref:'R9F12232'}),
+  mk('d2','F0','SPD','spd'),
+  mk('d3','Q1','Dif.','dif',{ref:'R9R61240'}),
+  mk('d4','Q1.1','Luces','pia',{In:10,ref:'R9F12610',ctype:'C1'}),
+  mk('d5','Q1.2','Tomas','pia',{ref:'R9F12616',ctype:'C2'}),
+  mk('d6','Q2','Dif.','dif',{ref:'R9R61240'}),
+  mk('d7','Q2.1','Placa de inducción','pia',{In:32,ref:'R9F12632',ctype:'C3',sec:'6'}),
+  mk('d8','Q2.2','Horno','pia',{ref:'R9F12616',ctype:'C12'}),
+  mk('d9','Q3.1','Aire acondicionado','rcbo',{ref:'R9D55616',ctype:'C9'})
+],plan:SAMPLEPLAN()});
+const KEY='cuadro-maqueta-v2',IKEY='cuadro-imagenes-v1';
+let imgs={};
+try{imgs=JSON.parse(localStorage.getItem(IKEY))||{}}catch(e){}
+const kEx=d=>[d.tipo,d.polos,d.curva||'',d.In||'',d.sens||'',d.clase||''].join('|');
+const kGen=d=>d.tipo+'|'+d.polos;
+const kRef=d=>d.ref?'ref|'+String(d.ref).trim().toUpperCase():'';
+const imgFor=d=>(kRef(d)&&imgs[kRef(d)])||imgs[kEx(d)]||imgs[kGen(d)];
+function saveImgs(){try{localStorage.setItem(IKEY,JSON.stringify(imgs));return true}catch(e){return false}}
+function trimImage(file){
+  return new Promise((ok,ko)=>{
+    const r=new FileReader();
+    r.onerror=()=>ko(new Error('No se pudo leer el archivo'));
+    r.onload=()=>{
+      if(file.type==='image/svg+xml'){ok(r.result);return;}
+      const im=new Image();
+      im.onerror=()=>ko(new Error('Formato no reconocido'));
+      im.onload=()=>{
+        const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;
+        const x=c.getContext('2d');x.drawImage(im,0,0);
+        const idt=x.getImageData(0,0,c.width,c.height),px=idt.data,W=c.width,Hh=c.height;
+        const wh=i=>px[i+3]<20||(px[i]>251&&px[i+1]>251&&px[i+2]>251),seen=new Uint8Array(W*Hh),q=[];
+        for(let xx=0;xx<W;xx++){q.push(xx,(Hh-1)*W+xx);}for(let yy=0;yy<Hh;yy++){q.push(yy*W,yy*W+W-1);}
+        while(q.length){const k=q.pop();if(seen[k])continue;seen[k]=1;if(!wh(k*4))continue;px[k*4+3]=0;const xx=k%W,yy=(k-xx)/W;
+          if(xx>0)q.push(k-1);if(xx<W-1)q.push(k+1);if(yy>0)q.push(k-W);if(yy<Hh-1)q.push(k+W);}
+        x.putImageData(idt,0,0);
+        let t=c.height,b=-1,l=c.width,rr=-1;
+        for(let yy=0;yy<c.height;yy++)for(let xx=0;xx<c.width;xx++){const i=(yy*c.width+xx)*4;if(px[i+3]>20&&(px[i]<235||px[i+1]<235||px[i+2]<235)){if(yy<t)t=yy;if(yy>b)b=yy;if(xx<l)l=xx;if(xx>rr)rr=xx;}}
+        if(b<0){t=0;l=0;b=c.height-1;rr=c.width-1;}
+        const cw=rr-l+1,ch=b-t+1,sc=Math.min(1,400/ch),o=document.createElement('canvas');
+        o.width=Math.round(cw*sc);o.height=Math.round(ch*sc);
+        o.getContext('2d').drawImage(c,l,t,cw,ch,0,0,o.width,o.height);
+        ok(o.toDataURL('image/png'));
+      };
+      im.src=r.result;
+    };
+    r.readAsDataURL(file);
+  });
+}
+const hoy=()=>new Date().toLocaleDateString('es-ES');
+const PLANT={
+  vacio:()=>({inst:'Proyecto nuevo',instalador:'',fecha:hoy(),filas:1,mods:13,gama:'Resi9',sel:'d1',n:2,devs:[mk('d1','Q0','General','iga',{In:25})]}),
+  basica:()=>({inst:'Vivienda electrificación básica',instalador:'',fecha:hoy(),filas:2,mods:13,gama:'Resi9',sel:'d4',n:10,devs:[
+    mk('d1','Q0','General','iga',{In:25}),mk('d2','F0','Sobretensiones','spd'),
+    mk('d3','Q1','Dif.','dif'),mk('d4','Q1.1','Iluminación','pia',{In:10,ctype:'C1'}),mk('d5','Q1.2','Tomas de uso general','pia',{In:16,ctype:'C2'}),mk('d6','Q1.3','Baño y cocina','pia',{In:16,ctype:'C5'}),
+    mk('d7','Q2','Dif.','dif'),mk('d8','Q2.1','Cocina y horno','pia',{In:25,ctype:'C3'}),mk('d9','Q2.2','Lavadora y termo','pia',{In:20,ctype:'C4'})]}),
+  ejemplo:EJ
+};
+const IDX='cuadros-app-indice',PK=id=>'cuadros-app-p-'+id;
+const EMBED=(()=>{try{return window.parent!==window&&(new URLSearchParams(location.search).has('embed')||window.name==='cuadros-embed')}catch(e){return false}})();
+const ls={get(k){if(EMBED&&/^cuadros-app-(p-|indice)/.test(k))return null;try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){if(EMBED&&/^cuadros-app-(p-|indice)/.test(k))return true;try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const valid=p=>p&&Array.isArray(p.devs);
+function clean(p){
+  p.devs=p.devs.filter(d=>d&&TIPOS[d.tipo]&&KINDS[d.polos]);
+  p.filas=+p.filas||2;p.mods=+p.mods||13;p.gama=p.gama||'Resi9';p.inst=p.inst||'Proyecto';
+  p.n=Math.max(+p.n||0,...p.devs.map(d=>+String(d.id).replace(/\D/g,'')||0))+1;
+  if(!p.devs.some(d=>d.id===p.sel))p.sel=(p.devs[0]||{}).id;
+  if(!Array.isArray(p.plans)||!p.plans.length)p.plans=[Object.assign({nom:'Planta baja'},p.plan||{})];
+  delete p.plan;
+  p.plans=p.plans.filter(x=>x&&typeof x==='object').map((x,i)=>{
+    x=Object.assign({nom:'Planta '+(i+1),w:12,h:9,rooms:[],items:[],bg:null,bgOp:.35,bgW:12,n:1},x);
+    if(!Array.isArray(x.rooms))x.rooms=[];if(!Array.isArray(x.items))x.items=[];
+    x.rooms=x.rooms.filter(r=>r&&typeof r==='object').map(r=>{if(!Array.isArray(r.pts)){const X=+r.x||0,Y=+r.y||0,W=+r.w||1,H=+r.h||1;r={id:r.id,nom:r.nom,pts:[[X,Y],[r2(X+W),Y],[r2(X+W),r2(Y+H)],[X,r2(Y+H)]]};}r.pts=r.pts.filter(q=>Array.isArray(q)&&isFinite(q[0])&&isFinite(q[1])).map(q=>[+q[0],+q[1]]);r.nom=r.nom||'Estancia';return r;}).filter(r=>r.pts.length>=3);
+    x.items=x.items.filter(i=>i&&PS[i.t]);
+    x.n=Math.max(+x.n||1,...x.rooms.concat(x.items).map(o=>(+String(o.id).replace(/\D/g,'')||0)+1));
+    return x;});
+  if(!p.plans.length)p.plans=[{nom:'Planta baja',w:12,h:9,rooms:[],items:[],bg:null,bgOp:.35,bgW:12,n:1}];
+  p.pi=Math.min(Math.max(0,+p.pi||0),p.plans.length-1);
+  return p;
+}
+let idx=ls.get(IDX),st;
+if(!idx||!Array.isArray(idx.list)||!idx.list.length){
+  const old=ls.get(KEY),id=uid();
+  st=clean(valid(old)?old:EJ());
+  idx={cur:id,list:[{id,nombre:st.inst,mod:Date.now()}]};ls.set(PK(id),st);ls.set(IDX,idx);
+}else{
+  st=ls.get(PK(idx.cur));
+  if(!valid(st)){idx.cur=idx.list[0].id;st=ls.get(PK(idx.cur));}
+  st=clean(valid(st)?st:EJ());
+}
+let hist=[];
+window.__app={get st(){return st},planCount:()=>planCount(),qr:(t,m)=>qrSvg(t,m)};
+// Integración con otra app (p. ej. control de obras): API en la misma página y puente postMessage si va dentro de un iframe
+var hostOrigin=null,hostRaw=null,hostDatos={},embOpened=false;
+function fillHost(p,nuevo){p=JSON.parse(JSON.stringify(p));for(const [k,v] of Object.entries(hostDatos||{})){if(v==null||v==='')continue;if(k==='inst'){if(nuevo)p.inst=v;continue;}if(!p[k])p[k]=v;}return p;}
+function resumenApp(){const m=memData(),{rows,glob}=checks(),R=verCheck(),V=VER(),med=st.devs.filter(isCirc).filter(d=>V.c[d.id]&&V.c[d.id].ais!==''&&V.c[d.id].ais!=null).length;
+  return {nombre:st.inst,titular:st.titular||'',potenciaMax:m.iga?pmax(m.iga):0,potenciaInstalada:m.ptot,circuitos:m.circ.length,revisar:rows.filter(r=>r.w.length).length+glob.filter(g=>!g.ok).length,
+   verif:{medidos:med,total:m.circ.length,mal:R.filter(r=>!r.ok).length,tierra:V.tierra??''},fv:FV().on?Math.round(fvCalc().kwp*100)/100:0,firmado:!!st.firmaCli,cnt:conteoApp()};}
+function conteoApp(){const pts={};for(const it of allItems()){if(!isPt(it))continue;(pts[it.t]=pts[it.t]||{n:PS[it.t].n,c:0}).c++;}
+  return {circ:st.devs.filter(isCirc).map(d=>({id:d.id,cod:d.cod,n:d.nom||'',ct:d.ctype||'',In:d.In||0})),pts};}
+var wantFront=false,frontT=0;
+function frontalJpg(){return new Promise(ok=>{try{const keep=st.sel;st.sel=null;sinRefs=true;let s;try{s=front(layout());}finally{st.sel=keep;sinRefs=false;}
+  s=s.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" ').replace(/(<svg[^>]*>)/,'$1<style>.fv text,text{font-family:Arial,Helvetica,sans-serif;text-anchor:middle;dominant-baseline:central;fill:#1b1d22}</style>');
+  const vb=s.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/),w=+vb[1],h=+vb[2],sc=Math.min(3,1200/w),im=new Image();
+  im.onload=()=>{try{const c=document.createElement('canvas');c.width=Math.round(w*sc);c.height=Math.round(h*sc);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
+    ok({img:c.toDataURL('image/jpeg',.74),w:c.width,h:c.height});}catch(e){ok(null)}};im.onerror=()=>ok(null);
+  im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);}catch(e){ok(null)}});}
+function frontPost(){if(!wantFront||!hostOrigin)return;clearTimeout(frontT);frontT=setTimeout(async()=>{const r=await frontalJpg();if(r)try{window.parent.postMessage({tipo:'cuadros:frontal',frontal:r},hostOrigin);}catch(e){}},1200);}
+function materialApp(){const t=document.createElement('table');t.innerHTML=$('bom').innerHTML;
+  return [...t.querySelectorAll('tbody tr')].map(tr=>{const c=[...tr.cells].map(x=>x.textContent.trim()),m=c[0].endsWith(' m'),q=parseFloat((m?c[0].slice(0,-2):c[0]).replace(/\./g,'').replace(',','.'))||0;
+    const ref=c[3]&&c[3]!=='Pendiente'?c[3]:'';return {nom:c[1]+(ref?' ('+ref+')':''),d:c[1],ref,cant:q,u:m?'m':''};}).filter(x=>x.cant>0);}
+window.CuadrosApp={version:1,proyecto:()=>JSON.parse(JSON.stringify(st)),abrir:p=>{if(!valid(p))throw new Error('Proyecto no válido');newProject(JSON.parse(JSON.stringify(p)),true);},resumen:()=>resumenApp(),material:()=>materialApp()};
+window.addEventListener('message',e=>{
+  if(e.source!==window.parent||window.parent===window)return;const d=e.data||{};
+  if(d.tipo==='cuadros:hola'){hostRaw=e.origin;hostOrigin=e.origin==='null'?'*':e.origin;window.parent.postMessage({tipo:'cuadros:listo',version:1,proyecto:st},hostOrigin);}
+  else if(d.tipo==='cuadros:abrir'&&hostRaw!==null&&e.origin===hostRaw){
+    hostDatos=d.datos||{};if(Array.isArray(d.plantillas))hostTpls=d.plantillas;wantFront=!!d.frontal;
+    if(valid(d.proyecto)){newProject(fillHost(d.proyecto,false),true);embOpened=true;frontPost();}
+    else{newProject(fillHost(PLANT.vacio(),true),true);embOpened=true;if(EMBED){plist();$('pdlg').showModal();}}
+  }
+  else if(d.tipo==='cuadros:frontal?'&&hostRaw!==null&&e.origin===hostRaw){clearTimeout(frontT);frontalJpg().then(r=>{try{window.parent.postMessage({tipo:'cuadros:frontal',frontal:r,final:true},hostOrigin);}catch(err){}});}
+  else if(d.tipo==='cuadros:pedir'&&hostRaw!==null&&e.origin===hostRaw){window.parent.postMessage({tipo:'cuadros:proyecto',proyecto:st},hostOrigin);}
+});
+const $=id=>document.getElementById(id);
+if(EMBED){document.body.classList.add('embed');$('bproj').textContent='Plantillas';$('pdt').textContent='Plantillas';$('pnote').textContent='La instalación se guarda sola en la obra de ControlObras (y se sincroniza con tus otros dispositivos). Tus plantillas también se guardan allí.';}
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cur=()=>st.devs.find(d=>d.id===st.sel);
+const nmods=d=>TIPOS[d.tipo].mods?TIPOS[d.tipo].mods(d):KINDS[d.polos].length;
+function commit(fn){hist.push(JSON.stringify(st));if(hist.length>60)hist.shift();fn();render();}
+function save(){
+  if(!ls.set(PK(idx.cur),st))msg('No se pudo guardar en el navegador: el espacio está lleno. Quita imágenes o guarda el proyecto en un archivo.');
+  const e=idx.list.find(p=>p.id===idx.cur);if(e){e.nombre=st.inst;e.mod=Date.now();}ls.set(IDX,idx);
+  if(hostOrigin&&(!EMBED||embOpened))try{window.parent.postMessage({tipo:'cuadros:cambio',proyecto:st,resumen:resumenApp(),material:materialApp()},hostOrigin);frontPost();}catch(err){}
+}
+function msg(t){const el=document.getElementById('bmsg');if(el)el.textContent=t;}
+function resumen(d){
+  const t=d.tipo;
+  if(t==='spd')return `${d.polos} tipo 2`;
+  if(t==='ct')return `${d.In} A ${d.polos==='2P'?'2NA':'4NA'}`;
+  if(t==='tl'||t==='isw')return `${d.polos} ${d.In} A`;
+  if(t==='ih')return d.polos;
+  if(t==='dif')return `${d.polos} ${d.In} A ${d.sens} mA clase ${d.clase}`;
+  return `${d.polos} ${d.curva}${d.In}`+(t==='rcbo'?` ${d.sens} mA`:'')+` · ${d.icn/1000} kA`;
+}
+
+// ---------- dibujo ----------
+const M=36,H=170;
+const SG='#3dcd58',TX='#2b2f33';
+const scr=(cx,cy)=>`<circle cx="${cx}" cy="${cy}" r="8.5" fill="#dfe2e3" stroke="#9aa0a3" stroke-width="1"/><circle cx="${cx}" cy="${cy}" r="6" fill="#cfd3d5"/><path d="M${cx-4} ${cy}h8M${cx} ${cy-4}v8" stroke="#6f767a" stroke-width="1.6"/>`;
+const tx=(x,y,s,z,o='')=>`<text x="${x}" y="${y}" font-size="${z}" style="fill:${TX};${o}">${s}</text>`;
+function pole(px,y){
+  return `<rect x="${px+1}" y="${y}" width="${M-2}" height="${H}" rx="2" fill="#f3f4f3" stroke="#c4c8c6"/>`+
+  `<rect x="${px+2}" y="${y+2}" width="${M-4}" height="38" rx="1" fill="#e8eae8"/>`+scr(px+18,y+22)+
+  `<rect x="${px+2}" y="${y+H-40}" width="${M-4}" height="38" rx="1" fill="#e8eae8"/>`+scr(px+18,y+H-22)+
+  `<rect x="${px+3}" y="${y+42}" width="${M-6}" height="86" rx="2" fill="#fbfbfa" stroke="#d6d9d7"/>`;
+}
+function lever(cx,y,w){
+  return `<rect x="${cx-w/2-2}" y="${y+86}" width="${w+4}" height="26" rx="2" fill="#e1e4e5"/>`+
+  `<rect x="${cx-w/2}" y="${y+88}" width="${w}" height="15" rx="2" fill="#fff" stroke="#b3b8ba" stroke-width=".8"/>`+tx(cx,y+95.5,'O-OFF',4.2,'font-weight:600')+
+  `<rect x="${cx-w/2}" y="${y+103}" width="${w}" height="6" rx="1.5" fill="#eef0f0" stroke="#b3b8ba" stroke-width=".6"/>`;
+}
+function block(x,y,lines,end){
+  const a=end?'text-anchor:end':'text-anchor:start';
+  return tx(x,y+50,esc(lines[0]),6.5,'font-weight:700;'+a)+`<path d="M${end?x-20:x} ${y+54}h20" stroke="#9aa0a3" stroke-width=".5"/>`+
+    lines.slice(1).map((l,i)=>tx(x,y+59+i*6,esc(l),i===1?6:4.6,(i===1?'font-weight:700;':'')+a)).join('');
+}
+var sinRefs=false; // vista para el cliente: sin referencias de producto
+const refTx=(x,y,d,end)=>d.ref&&!sinRefs?tx(x,y,esc(d.ref),3.6,'fill:#6b7176;'+(end?'text-anchor:end':'text-anchor:start')):'';
+const nMark=(px,y)=>tx(px+7,y+H-6,'N',6,'font-weight:700');
+const icn=(px,y,v)=>`<rect x="${px+7}" y="${y+116}" width="17" height="7" fill="none" stroke="#7a8084" stroke-width=".6"/>${tx(px+15.5,y+119.7,v,4.2)}<rect x="${px+25}" y="${y+116}" width="6" height="7" fill="none" stroke="#7a8084" stroke-width=".6"/>${tx(px+28,y+119.7,'3',4)}`;
+function tTest(x,y){return `<rect x="${x}" y="${y+47}" width="14" height="11" rx="2" fill="#f7f7f7" stroke="#a9aeb0" stroke-width=".8"/>${tx(x+7,y+52.7,'T',5.5,'font-weight:700')}${tx(x+7,y+62,'Test',3.4)}`;}
+function yellowCover(x0,y,w){
+  const cx=x0+w*.32,ax=x0+w*.72,b=y+H;
+  return `<rect x="${x0+2}" y="${b-44}" width="${w-4}" height="42" rx="2" fill="#f1c02b" stroke="#c99a14"/>`+
+  `<path d="M${cx} ${b-36}l10 17h-20z" fill="none" stroke="#1c1c1c" stroke-width="1.5" stroke-linejoin="round"/><path d="M${cx+1} ${b-31}l-3 5h4l-3 5" fill="none" stroke="#1c1c1c" stroke-width="1"/>`+
+  `<path d="M${ax} ${b-14}v-20m-6 6l6-6l6 6" fill="none" stroke="#1c1c1c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+
+function device(d,x0,y){
+  const k=KINDS[d.polos],n=k.length,w=nmods(d)*M,hc=st.gama==='Acti9'?'#33373e':'#16181c';
+  let s='';
+  const im=imgFor(d);
+  if(im){s=`<image href="${im.src}" x="${x0}" y="${y}" width="${w}" height="${H}" preserveAspectRatio="xMidYMid meet"/>`;}else{
+  const g=st.gama,mm=nmods(d);
+  for(let i=0;i<(TIPOS[d.tipo].mods?mm:n);i++)s+=pole(x0+i*M,y);
+  if(d.tipo==='ct'){
+    s+=block(x0+6,y,[g,'Contactor',`${d.In}A ${d.polos==='2P'?'2NA':'4NA'}`])+refTx(x0+6,y+78,d);
+    s+=`<rect x="${x0+w/2-9}" y="${y+86}" width="18" height="22" rx="2" fill="#e1e4e5"/><rect x="${x0+w/2-7}" y="${y+88}" width="14" height="9" rx="1.5" fill="#fff" stroke="#b3b8ba" stroke-width=".7"/>`+tx(x0+w/2,y+92.8,'AUTO',3.4,'font-weight:600')+tx(x0+w/2,y+102.5,'0  I',4);
+    s+=`<rect x="${x0+w-14}" y="${y+113}" width="8" height="6" rx="1" fill="#3dcd58"/>`+tx(x0+6,y+120,'A1 A2',3.6,'text-anchor:start');
+  }else if(d.tipo==='tl'){
+    s+=block(x0+6,y,[g,'Telerruptor',`${d.In}A`])+refTx(x0+6,y+78,d);
+    s+=`<rect x="${x0+w/2-9}" y="${y+86}" width="18" height="18" rx="3" fill="#fff" stroke="#b3b8ba"/>`+tx(x0+w/2,y+95,'I/O',5,'font-weight:700');
+    s+=`<rect x="${x0+w/2-5}" y="${y+110}" width="10" height="5" rx="1" fill="#d8dbdc"/>`;
+  }else if(d.tipo==='ih'){
+    s+=block(x0+6,y,[g,'Horario',d.polos])+refTx(x0+6,y+76,d);
+    s+=`<rect x="${x0+6}" y="${y+80}" width="${w-12}" height="20" rx="2" fill="#a9c0a3" stroke="#6f8a68"/>`+tx(x0+w/2,y+90,'12:00',8,'font-weight:700;font-family:ui-monospace,monospace');
+    for(let i=0;i<4;i++)s+=`<circle cx="${x0+12+i*(w-24)/3}" cy="${y+110}" r="3.5" fill="#fff" stroke="#9aa0a3" stroke-width=".8"/>`;
+    s+=tx(x0+w/2,y+122,'OK  MENU',3.6);
+  }else if(d.tipo==='isw'){
+    s+=block(x0+6,y,[g,'Interruptor',`${d.In}A`])+refTx(x0+6,y+78,d);
+    for(let i=0;i<n;i++)s+=lever(x0+i*M+18,y,22);
+    if(n>1)s+=`<rect x="${x0+9}" y="${y+109}" width="${w-18}" height="4" rx="1" fill="#d9dcdd" stroke="#b3b8ba" stroke-width=".6"/>`;
+    s+=tx(x0+w/2,y+120,'I-ON  O-OFF',4);
+  }else if(d.tipo==='dif'){
+    s+=`<rect x="${x0+3}" y="${y+42}" width="${w-6}" height="84" rx="2" fill="#fbfbfa" stroke="#d6d9d7"/>`;
+    s+=tTest(x0+6,y)+block(x0+w-6,y,[g,'RCCB'],1)+refTx(x0+w-6,y+75,d,1);
+    s+=lever(x0+w/2,y,Math.min(24,w-20));
+    s+=tx(x0+w/2,y+116,`${d.In}A ${d.sens}mA`,6,'font-weight:700')+tx(x0+w/2,y+122,'Tipo '+esc(d.clase),3.8);
+    s+=yellowCover(x0,y,w);
+  }else if(d.tipo==='rcbo'){
+    s+=block(x0+6,y,[g,'RCBO',`${d.curva}${d.In}`])+refTx(x0+6,y+78,d);
+    s+=`<ellipse cx="${x0+M+18}" cy="${y+52}" rx="8" ry="5" fill="#f7f7f7" stroke="#a9aeb0" stroke-width=".8"/>`+tx(x0+M+18,y+61,'Test',3.4);
+    s+=lever(x0+18,y,22)+`<rect x="${x0+M+8}" y="${y+88}" width="20" height="15" rx="1.5" fill="#e03a2f"/>`;
+    s+=tx(x0+M+18,y+119,`${d.sens}mA`,5.5,'font-weight:700')+icn(x0,y,d.icn)+tx(x0+M+18,y+10,'N',6,'font-weight:700');
+  }else if(d.tipo==='spd'){
+    s+=block(x0+6,y,[g,'SPD T2',d.polos]);
+    for(let i=0;i<n;i++){const px=x0+i*M;s+=`<rect x="${px+9}" y="${y+90}" width="18" height="12" rx="1.5" fill="${SG}"/>`+tx(px+18,y+110,k[i]==='N'?'N':'L',5,'font-weight:700');}
+  }else{
+    s+=block(x0+6,y,[g,'MCB',`${d.curva}${d.In}`])+refTx(x0+6,y+78,d);
+    if(n>1)s+=`<rect x="${x0+M+6}" y="${y+47}" width="${(n-1)*M-12}" height="3.5" fill="${SG}"/>`;
+    else s+=`<rect x="${x0+6}" y="${y+44}" width="${M-12}" height="2.5" fill="${SG}"/>`;
+    for(let i=0;i<n;i++){const px=x0+i*M;s+=lever(px+18,y,22);if(k[i]==='N')s+=nMark(px,y);}
+    if(n>1)s+=`<rect x="${x0+9}" y="${y+109}" width="${w-18}" height="4" rx="1" fill="#d9dcdd" stroke="#b3b8ba" stroke-width=".6"/>`;
+    s+=icn(x0,y,d.icn);
+  }
+  }
+  const lab=`${d.cod} ${d.nom}`,fit=t=>(w-6)/(t.length*0.56);
+  s+=`<rect x="${x0+2}" y="${y+H+6}" width="${w-4}" height="20" rx="2" fill="#fbf0c4" stroke="#d9c27a"/>`;
+  if(fit(lab)>=7||lab.indexOf(' ')<0)s+=`<text x="${x0+w/2}" y="${y+H+16}" font-size="${Math.min(8.5,fit(lab)).toFixed(1)}">${esc(lab)}</text>`;
+  else{
+    const sp=[...lab.matchAll(/ /g)].map(m=>m.index),c=sp.reduce((a,b)=>Math.abs(b-lab.length/2)<Math.abs(a-lab.length/2)?b:a);
+    const l1=lab.slice(0,c),l2=lab.slice(c+1),fs=Math.min(7.5,fit(l1),fit(l2)).toFixed(1);
+    s+=`<text x="${x0+w/2}" y="${y+H+12}" font-size="${fs}">${esc(l1)}</text><text x="${x0+w/2}" y="${y+H+20.5}" font-size="${fs}">${esc(l2)}</text>`;
+  }
+  if(d.exist)s+=`<rect x="${x0}" y="${y}" width="${w}" height="${H}" fill="#fff" opacity=".55"/><rect x="${x0+w/2-16}" y="${y+H/2-6}" width="32" height="12" rx="3" fill="#5b6275"/><text x="${x0+w/2}" y="${y+H/2+.5}" font-size="6.5" style="fill:#fff;font-weight:700;text-anchor:middle;dominant-baseline:central">EXIST.</text>`;
+  if(d.id===st.sel)s=`<rect x="${x0-3}" y="${y-5}" width="${w+6}" height="${H+36}" rx="6" fill="rgba(18,64,224,.06)" stroke="#1240e0" stroke-width="2.5" stroke-dasharray="6 4"/>`+s;
+  return `<g data-id="${esc(d.id)}">${s}</g>`;
+}
+
+function layout(){
+  const N=+st.mods,R=+st.filas,pos=[],over=[];let row=0,used=0;const free=Array(R).fill(N);
+  for(const d of st.devs){
+    const m=nmods(d);
+    if(d.fila&&used>0){row++;used=0}
+    if(used+m>N){row++;used=0}
+    if(m>N||row>=R){over.push(d);continue}
+    pos.push({d,row,col:used});used+=m;free[row]-=m;
+  }
+  return {pos,over,free};
+}
+
+function front(L){
+  const N=+st.mods,R=+st.filas,RH=H+80,W=N*M+120,HT=56+R*RH;
+  let s=`<svg class="fv" viewBox="0 0 ${W} ${HT}" role="img" aria-label="Vista frontal del cuadro">`;
+  s+=`<rect x="3" y="3" width="${W-6}" height="${HT-6}" rx="18" fill="#fbfbfc" stroke="#c4c9d0" stroke-width="2"/>`;
+  for(let i=0;i<5;i++)s+=`<rect x="${W*(.18+i*.14)-18}" y="9" width="36" height="5" rx="2.5" fill="none" stroke="#c4c9d0"/>`;
+  s+=`<rect x="18" y="22" width="${W-36}" height="${HT-44}" rx="10" fill="#f2f3f5" stroke="#d5d9df"/>`;
+  s+=`<circle cx="32" cy="36" r="5" fill="#e1e4e8" stroke="#a9afb7"/><circle cx="${W-32}" cy="36" r="5" fill="#e1e4e8" stroke="#a9afb7"/><circle cx="32" cy="${HT-36}" r="5" fill="#e1e4e8" stroke="#a9afb7"/><circle cx="${W-32}" cy="${HT-36}" r="5" fill="#e1e4e8" stroke="#a9afb7"/>`;
+  for(let r=0;r<R;r++){
+    const y=46+r*RH;
+    s+=`<rect x="44" y="${y-8}" width="${W-88}" height="${H+46}" fill="#dfe2e6" stroke="#c8cdd3"/>`;
+    s+=`<rect x="38" y="${y+H/2-14}" width="${W-76}" height="28" fill="#c7ccd3" stroke="#99a0aa"/>`;
+    for(let hx=52;hx<W-66;hx+=30)s+=`<rect x="${hx}" y="${y+H/2-3}" width="18" height="6" rx="3" fill="#8f96a0"/>`;
+    s+=`<rect x="30" y="${y+H/2-22}" width="12" height="44" rx="2" fill="#d6dadf" stroke="#99a0aa"/><rect x="${W-42}" y="${y+H/2-22}" width="12" height="44" rx="2" fill="#d6dadf" stroke="#99a0aa"/>`;
+    if(r<R-1)s+=`<rect x="44" y="${y+H+42}" width="${W-88}" height="26" fill="#f7f8f9" stroke="#d0d4da"/><rect x="${W*.12}" y="${y+H+49}" width="${W*.76}" height="12" rx="2" fill="none" stroke="#d0d4da"/>`;
+  }
+  for(const p of L.pos)s+=device(p.d,60+p.col*M,46+p.row*RH);
+  s+=`<text x="${W/2}" y="${HT-14}" font-size="7" style="fill:#9aa0a8">IP40 · ${R} × ${N} módulos</text>`;
+  return s+'</svg>';
+}
+
+
+// ---------- unifilar ----------
+let view='frente';try{view=localStorage.getItem('cuadro-vista')||'frente'}catch(e){}
+const SEC={6:1.5,10:1.5,16:2.5,20:4,25:6,32:6,40:10,50:16,63:16};
+// ITC-BT-25 tabla 1: calibre máximo, sección mínima y puntos máximos por circuito
+const ITC={C1:{n:'Iluminación',In:10,s:1.5,max:30},C2:{n:'Tomas de uso general',In:16,s:2.5,max:20},C3:{n:'Cocina y horno',In:25,s:6,max:2},C4:{n:'Lavadora, lavavajillas y termo',In:20,s:4,max:3},C5:{n:'Baño y tomas de cocina',In:16,s:2.5,max:6},C6:{n:'Adicional de iluminación',In:10,s:1.5,max:30},C7:{n:'Adicional de tomas',In:16,s:2.5,max:20},C8:{n:'Calefacción',In:25,s:6},C9:{n:'Aire acondicionado',In:25,s:6},C10:{n:'Secadora',In:16,s:2.5,max:1},C11:{n:'Automatización',In:10,s:1.5},C12:{n:'Adicional de C3, C4 o C5'},C13:{n:'Recarga de vehículo eléctrico',s:2.5}};
+// Intensidad admisible orientativa, cobre PVC, empotrado bajo tubo (ITC-BT-19 / UNE-HD 60364-5-52)
+const IZ={1.5:15,2.5:21,4:27,6:36,10:50,16:66,25:84,35:104,50:125};
+const SECS=[1.5,2.5,4,6,10,16,25,35,50],GAMMA=48,DUMAX=3;
+const isCirc=d=>d.tipo==='pia'||d.tipo==='rcbo';
+const CORTO={ct:'Contactor',tl:'Telerruptor',ih:'Horario',isw:'Int. en carga'};
+const Uof=d=>KINDS[d.polos].replace('N','').length>=3?400:230;
+// UNE-HD 60364-5-52 tablas B.52.2 (2 conductores cargados) y B.52.4 (3 cargados), cobre PVC 70 °C, 30 °C (20 °C enterrado)
+const IZT={2:{A1:[14.5,19.5,26,34,46,61,80,99,119],A2:[14,18.5,25,32,43,57,75,92,110],B1:[17.5,24,32,41,57,76,101,125,151],B2:[16.5,23,30,38,52,69,90,111,133],C:[19.5,27,36,46,63,85,112,138,168],D:[22,29,38,47,63,81,104,125,148]},
+ 3:{A1:[13.5,18,24,31,42,56,73,89,108],A2:[13,17.5,23,29,39,52,68,83,99],B1:[15.5,21,28,36,50,68,89,110,134],B2:[15,20,27,34,46,62,80,99,118],C:[17.5,24,32,41,57,76,96,119,144],D:[18,24,31,39,52,67,86,103,122]}};
+const METS={A1:'A1 · Conductores en tubo empotrado en pared aislante',A2:'A2 · Cable multiconductor en tubo en pared aislante',B1:'B1 · Conductores en tubo sobre pared o empotrado en obra',B2:'B2 · Cable multiconductor en tubo sobre pared',C:'C · Cable sobre pared, sin tubo',D:'D · Enterrado bajo tubo'};
+const metOf=d=>METS[d.met]?d.met:(METS[st.met]?st.met:'B1');
+const izOf=(d,s)=>{const t=IZT[KINDS[d.polos].replace('N','').length>=3?3:2][metOf(d)],i=SECS.indexOf(+s);return i<0?0:t[i];};
+const potOf=d=>d.tipo==='iga'?pmax(d):d.pot!==undefined&&d.pot!==''&&!isNaN(+d.pot)?+d.pot:Math.round((KINDS[d.polos].replace('N','').length>=3?Math.sqrt(3)*400:230)*d.In);
+const lonOf=d=>d.tipo==='iga'?(+ENL().di.lon||15):d.lon!==undefined&&d.lon!==''&&!isNaN(+d.lon)?+d.lon:15;
+const duOf=(d,s)=>{const U=Uof(d),k=U===400?100:200;return k*lonOf(d)*potOf(d)/(GAMMA*s*U*U);};
+function secAuto(d){
+  let min=d.tipo==='iga'?6:Math.max((ITC[d.ctype]&&ITC[d.ctype].s)||1.5,isCirc(d)?(SEC[d.In]||1.5):1.5);
+  for(const s of SECS){if(s<min)continue;if(izOf(d,s)<d.In)continue;if(isCirc(d)&&duOf(d,s)>DUMAX)continue;if(d.tipo==='iga'&&duOf(d,s)>duMaxDI())continue;return s;}
+  return 50;
+}
+const nf=v=>Number(v).toLocaleString('es-ES');
+const secOf=d=>d.sec&&d.sec!=='auto'?+d.sec:secAuto(d);
+const nCond=d=>Math.max(2,KINDS[d.polos].length);
+const secTxt=d=>`${nCond(d)}×${nf(secOf(d))}+T`;
+const tri=d=>KINDS[d.polos].replace('N','').length>=3;
+const pmax=d=>Math.round(tri(d)?Math.sqrt(3)*400*d.In:230*d.In);
+const AUXP=['pia','rcbo','ct','tl','ih'];
+const rawFeed=d=>KPRE[d.tipo]&&d.par?st.devs.find(x=>x.id===d.par&&x!==d&&AUXP.includes(x.tipo))||null:null;
+function feedOf(d){const f=rawFeed(d);if(!f)return null;let x=f,n=0;while(x&&n++<60){if(x===d)return null;x=rawFeed(x);}return f;}
+const depOf=d=>{const f=feedOf(d);return f?depOf(f)+1:parentOf(d)?1:0;};
+function parentOf(d){
+  if(d.tipo==='iga')return null;
+  const fd=feedOf(d);if(fd)return fd.tipo==='rcbo'?null:parentOf(fd);
+  const c=String(d.cod),i=c.lastIndexOf('.');
+  if(i<0){if(d.par){const p=st.devs.find(x=>x.id===d.par&&x.tipo==='dif');if(p)return p;}return null;}
+  return st.devs.find(x=>x!==d&&x.cod===c.slice(0,i)&&x.tipo==='dif')||null;
+}
+const U={
+  brk:(x,y,X)=>`<path class="ln" d="M${x} ${y+14}L${x-10} ${y-10}${X?`M${x-3.5} ${y-17.5}l7 7m0 -7l-7 7`:''}"/>`,
+  rcd:(x,y)=>`<path class="ln d" d="M${x-5} ${y}H${x+8}"/><rect class="ln" x="${x+8}" y="${y-7}" width="22" height="14" rx="1"/><text x="${x+19}" y="${y}" font-size="8" style="text-anchor:middle">IΔ</text>`,
+  ticks:(x,y,n)=>`<path class="ln" d="${Array.from({length:n},(_,i)=>`M${x-4} ${y+i*4+3}l8 -6`).join('')}"/>`,
+  spd:(x,y)=>`<rect class="ln" x="${x-7}" y="${y-14}" width="14" height="28"/><path class="ln" d="M${x-11} ${y+13}h3l14 -26M${x} ${y+14}v20M${x-9} ${y+34}h18M${x-6} ${y+38}h12M${x-3} ${y+42}h6"/>`,
+  ct:(x,y)=>`<path class="ln" d="M${x} ${y+14}L${x-10} ${y-10}M${x-4} ${y-14}a4 4 0 0 0 8 0"/><rect class="ln" x="${x+8}" y="${y-7}" width="14" height="14"/><path class="ln d" d="M${x-5} ${y}H${x+8}"/>`,
+  tl:(x,y)=>`<path class="ln" d="M${x} ${y+14}L${x-10} ${y-10}"/><rect class="ln" x="${x+8}" y="${y-7}" width="16" height="14"/><text x="${x+16}" y="${y}" font-size="6.5" style="text-anchor:middle">TL</text><path class="ln d" d="M${x-5} ${y}H${x+8}"/>`,
+  isw:(x,y)=>`<path class="ln" d="M${x} ${y+14}L${x-10} ${y-10}M${x-5} ${y-14}h10"/>`,
+  ih:(x,y)=>`<circle class="ln" cx="${x}" cy="${y}" r="13"/><path class="ln" d="M${x} ${y-8}V${y}l6 4"/>`,
+  arrow:(x,y)=>`<path class="ln" d="M${x-4} ${y-7}l4 7l4 -7"/>`,
+  lab:(x,y,lines)=>lines.map((l,i)=>`<text x="${x}" y="${y+i*11}" font-size="${i?8:9.5}" style="${i?'':'font-weight:700'}">${esc(l)}</text>`).join('')
+};
+function selBox(d,x,y,w,h){return d.id===st.sel?`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="rgba(18,64,224,.07)" stroke="#1240e0" stroke-width="2" stroke-dasharray="6 4"/>`:'';}
+function unifilar(){
+  const iga=st.devs.find(d=>d.tipo==='iga');
+  const kids=p=>st.devs.filter(d=>parentOf(d)===p);
+  const CW=100,LM=140,busY=150,difY=210,subY=268,leafY=330,ROWH=86,RH=24;
+  let col=0,maxL=0;const leaves=[],groups=[],nodes=[];
+  const cx=()=>LM+col*CW+CW/2;
+  const feeds=p=>st.devs.filter(x=>feedOf(x)===p);
+  const place=(d,lv,top,up)=>{maxL=Math.max(maxL,lv);const fs=feeds(d),nd={d,lv,top,up};nodes.push(nd);
+    if(!fs.length){nd.x=cx();nd.leaf=true;leaves.push({d,x:nd.x});col++;}
+    else{nd.kx=fs.map(k=>place(k,lv+1,'j',nd));nd.x=nd.kx[0];}
+    return nd.x;};
+  for(const d of st.devs){
+    if(d===iga||parentOf(d)||feedOf(d))continue;
+    if(d.tipo==='dif'){
+      const ks=kids(d).filter(k=>!feedOf(k)),xs=ks.map(k=>place(k,0,'s'));
+      if(!xs.length){xs.push(cx());col++;}
+      groups.push({d,x:(xs[0]+xs[xs.length-1])/2,xs,empty:!ks.length});
+    }else place(d,0,'b');
+  }
+  for(const l of leaves){const cn=nodes.filter(n=>n.x===l.x).sort((p,q)=>p.lv-q.lv);l.d=(cn.find(n=>isCirc(n.d))||cn[0]).d;l.aux=cn.filter(n=>n.d!==l.d).map(n=>n.d.cod);}
+  const rowY=lv=>leafY+lv*ROWH,endY=rowY(maxL)+62,tY=endY+18;
+  const NR=10,nc=Math.max(col,1),W=LM+nc*CW+46,HT=tY+NR*RH+84,ix=70;
+  let s=`<svg class="uf" viewBox="0 0 ${W} ${HT}" width="${W}" height="${HT}" style="width:max(100%,${Math.round(W*.8)}px);height:auto" role="img" aria-label="Esquema unifilar">`;
+  s+=`<rect x="6" y="6" width="${W-12}" height="${HT-12}" fill="none" stroke="#1b1d22" stroke-width="1"/>`;
+  const lastX=Math.max(ix,...leaves.map(l=>l.x),...groups.map(g=>g.x));
+  // entrada + IGA
+  if(iga){
+    s+=`<g data-id="${esc(iga.id)}">`+selBox(iga,ix-24,52,LM-ix+44,70);
+    s+=`<path class="ln" d="M${ix} 20V${85-14}M${ix} ${85+14}V${busY}"/>`+U.brk(ix,85,1)+U.ticks(ix,110,nCond(iga));
+    s+=U.lab(ix+14,68,[iga.cod,`${iga.curva}${iga.In} · ${iga.polos}`,`${iga.icn/1000} kA`])+'</g>';
+    s+=`<text x="${ix+10}" y="22" font-size="8.5">Derivación individual W0 · ${esc(cabTxt(iga))} mm² ${esc(CAB().di)}</text>`;
+  }else s+=`<path class="ln" d="M${ix} 20V${busY}"/>`;
+  s+=`<path class="ln bus" d="M${ix} ${busY}H${lastX}"/>`;
+  // diferenciales
+  for(const g of groups){
+    const d=g.d,x=g.x;
+    s+=`<g data-id="${esc(d.id)}">`+selBox(d,x-20,difY-28,92,58);
+    s+=`<path class="ln" d="M${x} ${busY}V${difY-14}M${x} ${difY+14}V${subY}"/>`+U.brk(x,difY,0)+U.rcd(x,difY)+U.ticks(x,difY+18,nCond(d));
+    s+=U.lab(x+34,difY-16,[d.cod+(d.exist?' (E)':''),`${d.In} A · ${d.sens} mA`,`Clase ${d.clase}`])+'</g>';
+    if(g.xs.length>1)s+=`<path class="ln bus" d="M${g.xs[0]} ${subY}H${g.xs[g.xs.length-1]}"/>`;
+    else if(g.xs[0]!==x)s+=`<path class="ln" d="M${x} ${subY}H${g.xs[0]}"/>`;
+    if(g.empty)s+=`<text x="${x}" y="${subY+14}" font-size="8" style="text-anchor:middle;fill:#8a9099">Sin circuitos</text>`;
+  }
+  // circuitos y aparatos que cuelgan de ellos
+  for(const nd of nodes){
+    const d=nd.d,x=nd.x,y=rowY(nd.lv),top=nd.top==='b'?busY:nd.top==='s'?subY:rowY(nd.lv-1)+46,bot=nd.leaf?endY:y+46;
+    s+=`<g data-id="${esc(d.id)}">`+selBox(d,x-CW/2+4,y-30,CW-8,(nd.leaf?endY-y:46)+34);
+    if(d.tipo==='spd'){
+      s+=`<path class="ln" d="M${x} ${top}V${y-14}"/>`+U.spd(x,y)+U.lab(x+12,y-20,[d.cod,'Tipo 2',d.polos]);
+    }else{
+      const sym=U[d.tipo]&&d.tipo!=='rcbo'&&d.tipo!=='pia'?U[d.tipo](x,y):U.brk(x,y,1);
+      const gap=d.tipo==='ih'?13:14;
+      s+=`<path class="ln" d="M${x} ${top}V${y-gap}M${x} ${y+gap}V${bot}"/>`+sym+U.ticks(x,y+18,nCond(d))+(nd.leaf?U.arrow(x,endY):'');
+      if(['ct','tl','ih','isw'].includes(d.tipo))s+=U.lab(x+(d.tipo==='isw'||d.tipo==='ih'?16:28),y-16,[d.cod,resumen(d),CORTO[d.tipo]]);
+      else if(d.tipo==='rcbo')s+=U.rcd(x,y)+U.lab(x+34,y-16,[d.cod+(d.exist?' (E)':''),`${d.curva}${d.In}`,`${d.sens} mA`+(sysTri()?' · '+faseOf(d):'')]);
+      else s+=U.lab(x+12,y-16,[d.cod+(d.exist?' (E)':''),`${d.curva}${d.In}`,d.polos+(sysTri()&&!tri(d)?' · '+faseOf(d):'')]);
+    }
+    if(nd.kx&&nd.kx.length>1)s+=`<path class="ln" d="M${nd.kx[0]} ${y+46}H${nd.kx[nd.kx.length-1]}"/><circle cx="${x}" cy="${y+46}" r="2.6" fill="#1b1d22"/>`;
+    s+='</g>';
+  }
+  // tabla
+  const heads=['Circuito','Denominación','Tipo ITC-BT-25','Protección','Cable','Conductores (mm²)','Tubo Ø (mm)','Longitud (m)','P. prevista (W)','ΔU (%)'];
+  s+=`<path class="ln" style="stroke-width:1" d="M6 ${tY}H${LM+nc*CW}${heads.map((h,i)=>`M6 ${tY+(i+1)*RH}H${LM+nc*CW}`).join('')}M${LM} ${tY}V${tY+NR*RH}${leaves.map(l=>`M${l.x+CW/2} ${tY}V${tY+NR*RH}`).join('')}"/>`;
+  heads.forEach((h,i)=>s+=`<text x="14" y="${tY+i*RH+RH/2}" font-size="9" style="font-weight:600">${h}</text>`);
+  for(const l of leaves){
+    const d=l.d,x=l.x,sp=d.tipo==='spd';
+    const cells=[d.cod,d.nom,isCirc(d)?(d.ctype||'—'):'—',sp?'Sobretensiones T2':['ct','tl','ih','isw'].includes(d.tipo)?CORTO[d.tipo]+' '+resumen(d):`${d.curva}${d.In} ${d.polos}${d.tipo==='rcbo'?` ${d.sens}mA`:''}`,hasCable(d)?cabId(d):'—',(isCirc(d)||d.tipo==='iga')?cabTxt(d):'—',isCirc(d)?tuboOf(d):'—',isCirc(d)?nf(lonOf(d)):'—',isCirc(d)?nf(potOf(d)):'—',isCirc(d)?nf(duOf(d,secOf(d)).toFixed(2)):'—'];
+    cells.forEach((c,i)=>{
+      const yy=tY+i*RH+RH/2,t=String(c);
+      if(i===1&&t.length>15&&t.includes(' ')){const sp2=[...t.matchAll(/ /g)].map(m=>m.index),k=sp2.reduce((a,b)=>Math.abs(b-t.length/2)<Math.abs(a-t.length/2)?b:a);
+        s+=`<text x="${x}" y="${yy-5}" font-size="8" style="text-anchor:middle">${esc(t.slice(0,k))}</text><text x="${x}" y="${yy+5}" font-size="8" style="text-anchor:middle">${esc(t.slice(k+1))}</text>`;}
+      else s+=`<text x="${x}" y="${yy}" font-size="${i?8.5:9.5}" style="text-anchor:middle;${i?'':'font-weight:700'}">${esc(t)}</text>`;
+    });
+  }
+  const by=tY+NR*RH+24;
+  s+=`<text x="14" y="${by}" font-size="12" style="font-weight:700">Esquema unifilar · ${esc(st.inst)}</text>`;
+  if(iga)s+=`<text x="14" y="${by+18}" font-size="9">Potencia máxima admisible (IGA ${iga.In} A): ${nf(pmax(iga))} W · Gama ${esc(st.gama)}</text>`;
+  if(st.devs.some(d=>d.exist))s+=`<text x="${W-14}" y="${by+34}" font-size="8.5" style="text-anchor:end">(E) = aparato existente</text>`;
+  s+=`<text x="14" y="${by+34}" font-size="8.5">Conductores interiores ${esc(CAB().int)}, cobre, bajo tubo empotrado (diámetros según ITC-BT-21). T = conductor de protección.</text>`;
+  s+=`<text x="${W-14}" y="${by}" font-size="9" style="text-anchor:end">${esc(st.instalador||'Instalador: —')}</text><text x="${W-14}" y="${by+18}" font-size="9" style="text-anchor:end">${esc(st.fecha||'')}</text>`;
+  return s+'</svg>';
+}
+
+
+// ---------- fases ----------
+const sysTri=()=>{const g=st.devs.find(d=>d.tipo==='iga');return !!(g&&tri(g));};
+const FASES=['L1','L2','L3'];
+function phaseMap(){
+  const m=new Map(),load={L1:0,L2:0,L3:0};if(!sysTri())return {m,load};
+  const cs=st.devs.filter(d=>isCirc(d)||['ct','tl','isw'].includes(d.tipo)&&!parentOf(d)&&!feedOf(d));
+  for(const d of cs){if(!isCirc(d))continue;if(tri(d)){for(const f of FASES)load[f]+=potOf(d)/3;m.set(d.id,'L1-L2-L3');}else if(FASES.includes(d.fase)){load[d.fase]+=potOf(d);m.set(d.id,d.fase);}}
+  for(const d of cs){if(!isCirc(d)||tri(d)||FASES.includes(d.fase))continue;const f=FASES.reduce((a,b)=>load[b]<load[a]?b:a);load[f]+=potOf(d);m.set(d.id,f);}
+  return {m,load};
+}
+const faseOf=d=>phaseMap().m.get(d.id)||'';
+function balance(){const ds=st.devs.filter(d=>isCirc(d)&&!tri(d)).sort((a,b)=>potOf(b)-potOf(a)),load={L1:0,L2:0,L3:0};
+  for(const d of st.devs.filter(d=>isCirc(d)&&tri(d)))for(const f of FASES)load[f]+=potOf(d)/3;
+  for(const d of ds){const f=FASES.reduce((a,b)=>load[b]<load[a]?b:a);d.fase=f;load[f]+=potOf(d);}}
+
+// ---------- cortocircuito ----------
+// Guía técnica de aplicación del REBT, anexo 3: Icc = 0,8·U / R (U = 230 V fase-neutro), con R a 20 °C para la máxima
+const RHO20=1/56,RHO70=1/48;
+function iccData(){
+  const E=ENL(),iga=st.devs.find(d=>d.tipo==='iga');if(!iga)return null;
+  const sdi=secOf(iga),ldi=lonOf(iga),ll=+E.di.lgaL||0,sl=+E.di.lgaS||0,lr=ll&&sl?ll/sl:0,base=ldi/sdi+lr;
+  const known=+E.di.icc>0?+E.di.icc*1000:0,icc=known||.8*230/(RHO20*base);
+  return {icc,known:!!known,base};
+}
+const KMAG={B:5,C:10,D:20};
+const VEESQ={'1':'Colectivo o troncal con contador principal','2':'Individual, contador común para vivienda y recarga','3':'Individual, contador propio para la recarga','4':'Circuito adicional desde el cuadro de la vivienda'};
+function iccMin(d){const I=iccData();if(!I)return 0;return .8*230/(2*RHO70*(I.base+lonOf(d)/secOf(d)));}
+
+// ---------- numeración y cables ----------
+const KPRE={ct:'KM',tl:'KL',ih:'KT'};
+function renumber(){
+  const iga=st.devs.filter(d=>d.tipo==='iga'),par=new Map(st.devs.map(d=>[d,parentOf(d)]));
+  const code=new Map();let q=0,f=0;const kn={KM:0,KL:0,KT:0},sub=new Map();
+  iga.forEach((d,i)=>code.set(d,i?'Q0.'+i:'Q0'));
+  for(const d of st.devs){
+    if(d.tipo==='iga'||par.get(d))continue;
+    if(d.tipo==='spd')code.set(d,'F'+(++f));
+    else if(KPRE[d.tipo])code.set(d,KPRE[d.tipo]+(++kn[KPRE[d.tipo]]));
+    else{code.set(d,'Q'+(++q));if(d.tipo==='dif')sub.set(d,0);}
+  }
+  for(const d of st.devs){
+    const p=par.get(d);if(!p)continue;
+    if(KPRE[d.tipo]){code.set(d,KPRE[d.tipo]+(++kn[KPRE[d.tipo]]));if(!feedOf(d))d.par=p.id;}
+    else{const n=sub.get(p)+1;sub.set(p,n);code.set(d,code.get(p)+'.'+n);delete d.par;}
+  }
+  for(const [d,c] of code){d.cod=c;if(!KPRE[d.tipo])delete d.par;}
+}
+const hasCable=d=>isCirc(d)||d.tipo==='iga'||['ct','tl','ih','isw'].includes(d.tipo);
+const cabId=d=>d.tipo==='iga'?'W0':KPRE[d.tipo]?'W'+d.cod:'W'+String(d.cod).replace(/^[A-Za-z]+/,'');
+const peOf=s=>s<=16?s:s<=35?16:s/2;
+const CAB=()=>Object.assign({int:'H07V-K 450/750 V',di:'H07Z1-K (AS) 450/750 V'},st.cab||{});
+const cabTxt=d=>{const s=secOf(d);return `${Math.max(2,KINDS[d.polos].length)}×${nf(s)}+T${nf(peOf(s))}`;};
+// ITC-BT-21 tabla 5: diámetro exterior mínimo de tubos en canalizaciones empotradas, según sección y nº de conductores (1 a 5)
+const TUBO={1.5:[12,12,16,16,16],2.5:[12,16,20,20,20],4:[12,16,20,20,20],6:[12,16,25,25,25],10:[16,25,25,32,32],16:[16,25,32,32,32],25:[20,32,32,40,40]};
+const tuboOf=d=>{if(d.tipo==='iga')return 32;const s=secOf(d),n=Math.min(5,Math.max(2,KINDS[d.polos].length)+1);return (TUBO[s]||TUBO[25])[n-1];};
+const contOf=d=>d.tipo==='iga'?null:isCirc(d)||KPRE[d.tipo]||d.tipo==='isw'?d:null;
+
+// ---------- instalación de enlace, previsión y tierra ----------
+function ENL(){
+  const e=st.enl||(st.enl={});
+  e.prev=Object.assign({pdf:false,viv:[],sg:[],loc:[],gar:[]},e.prev||{});
+  e.di=Object.assign({lon:15,cont:'unico'},e.di||{});
+  e.t=Object.assign({ter:'50',rho:50,anillo:0,picas:2,lp:2,pr:false},e.t||{});
+  return e;
+}
+const DICONT={unico:['Un solo usuario, sin línea general de alimentación',1.5],total:['Contadores totalmente centralizados',1],parcial:['Contadores centralizados en más de un lugar',.5]};
+const duMaxDI=()=>(DICONT[ENL().di.cont]||DICONT.unico)[1];
+// ITC-BT-10 tabla 1: coeficiente de simultaneidad según nº de viviendas
+const SIMUL=[0,1,2,3,3.8,4.6,5.4,6.2,7,7.8,8.5,9.2,9.9,10.6,11.3,11.9,12.5,13.1,13.7,14.3,14.8,15.3];
+const simul=n=>n<=0?0:n<=21?SIMUL[n]:15.3+(n-21)*.5;
+const GRADOW={basica:5750,elevada:9200};
+function elevadaOf(){const iga=st.devs.find(d=>d.tipo==='iga'),t=new Set(st.devs.filter(isCirc).map(d=>d.ctype));return [...t].some(x=>['C6','C7','C8','C9','C10','C11','C12'].includes(x))||!!(iga&&iga.In>=40);}
+function prevCalc(){
+  const P=ENL().prev,viv=P.viv.length?P.viv:[{n:1,g:elevadaOf()?'elevada':'basica',W:''}];
+  let nv=0,sw=0;const vr=viv.map(v=>{const n=Math.max(0,Math.round(+v.n||0)),w=+v.W||GRADOW[v.g]||5750;nv+=n;sw+=n*w;return {n,w,g:v.g};});
+  const media=nv?sw/nv:0,k=simul(nv),pv=media*k;
+  const sg=P.sg.reduce((a,x)=>a+(+x.W||0),0);
+  const loc=P.loc.map(x=>Math.max(3450,100*(+x.m2||0))),pl=loc.reduce((a,b)=>a+b,0);
+  const gar=P.gar.map(x=>Math.max(3450,(x.vent==='for'?20:10)*(+x.m2||0))),pg=gar.reduce((a,b)=>a+b,0);
+  const tot=pv+sg+pl+pg,I=tot/(Math.sqrt(3)*400*.9);
+  return {vr,nv,media,k,pv,sg,loc,pl,gar,pg,tot,I,def:!P.viv.length};
+}
+// ITC-BT-18 tabla 3: resistividad media para cálculo aproximado
+const TERRENO={'50':'Terrenos cultivables y fértiles, terraplenes compactos y húmedos','500':'Terraplenes cultivables poco fértiles y otros terraplenes','3000':'Suelos pedregosos desnudos, arenas secas permeables',otro:'Otro valor medido'};
+function tierraCalc(){
+  const T=ENL().t,rho=T.ter==='otro'?(+T.rho||0):+T.ter,La=+T.anillo||0,n=Math.max(0,Math.round(+T.picas||0)),Lp=+T.lp||2;
+  const Ra=La>0?2*rho/La:Infinity,Rp=rho/Lp,G=(La>0?1/Ra:0)+n/Rp,R=G>0?1/G:Infinity,rmax=T.pr?15:37;
+  const need=Math.max(0,Math.ceil(Rp*(1/rmax-(La>0?1/Ra:0))));
+  const ia=Math.max(.03,...st.devs.filter(d=>d.tipo==='dif'||d.tipo==='rcbo').map(d=>(+d.sens||30)/1000));
+  return {rho,La,n,Lp,Ra,Rp,R,rmax,need,ia,uc:R*ia};
+}
+function enlView(pr){
+  const E=ENL(),P=E.prev,c=prevCalc(),iga=st.devs.find(d=>d.tipo==='iga'),T=E.t,t=tierraCalc();
+  const inp=(k,v,o='')=>pr?`<b>${esc(v)}</b>`:`<input data-e="${k}" value="${esc(v)}" ${o||'type="number" min="0" step="any"'} style="width:6.5em">`;
+  const sel=(k,v,opts)=>pr?`<b>${esc(opts[v]||v)}</b>`:`<select data-e="${k}">${Object.entries(opts).map(([a,b])=>`<option value="${a}"${a===String(v)?' selected':''}>${esc(b)}</option>`).join('')}</select>`;
+  const rm=(k,i)=>pr?'':`<button data-del="${k}" data-i="${i}">Quitar</button>`;
+  const ok=(b,t)=>`<li class="${b?'ok':'ko'}"><b>${b?'Cumple':'Revisar'}</b> ${t}</li>`;
+  let h=`<div class="calc enl">`;
+  if(!pr||P.pdf){
+  h+=`<h2>Previsión de cargas <small>ITC-BT-10</small></h2>`;
+  if(!pr)h+=`<p class="note">Para un edificio con varias viviendas, locales o garaje. Si no añades nada, se calcula solo tu vivienda con el grado que sale del cuadro.</p>`;
+  h+=`<table class="stack et"><thead><tr><th>Concepto</th><th>Datos</th><th>Potencia (W)</th>${pr?'':'<th></th>'}</tr></thead><tbody>`;
+  const e4=pr?'':'<td></td>';
+  if(c.def)h+=`<tr><td>Vivienda (del cuadro)</td><td>1 × electrificación ${elevadaOf()?'elevada':'básica'}</td><td>${nf(c.pv)}</td>${e4}</tr>`;
+  else P.viv.forEach((v,i)=>h+=`<tr><td>Viviendas</td><td>${inp(`prev.viv.${i}.n`,v.n)} × ${sel(`prev.viv.${i}.g`,v.g,{basica:'Básica (5.750 W)',elevada:'Elevada (9.200 W)'})} ${pr?(v.W?`· ${nf(v.W)} W`:''):`o potencia propia ${inp(`prev.viv.${i}.W`,v.W||'','type="number" min="0" step="50" placeholder="W"')}`}</td><td>${nf(c.vr[i].n*c.vr[i].w)}</td>${pr?'':`<td>${rm('viv',i)}</td>`}</tr>`);
+  if(!c.def)h+=`<tr><td colspan="2"><b>Conjunto de viviendas</b>: ${c.nv} viviendas, media ${nf(Math.round(c.media))} W × coeficiente de simultaneidad ${nf(c.k)}</td><td><b>${nf(Math.round(c.pv))}</b></td>${e4}</tr>`;
+  P.sg.forEach((x,i)=>h+=`<tr><td>Servicios generales</td><td>${inp(`prev.sg.${i}.nom`,x.nom,'type="text" style="width:14em"')}</td><td>${inp(`prev.sg.${i}.W`,x.W||0)}</td>${pr?'':`<td>${rm('sg',i)}</td>`}</tr>`);
+  P.loc.forEach((x,i)=>h+=`<tr><td>Local u oficina</td><td>${inp(`prev.loc.${i}.nom`,x.nom,'type="text" style="width:10em"')} · ${inp(`prev.loc.${i}.m2`,x.m2||0)} m² (100 W/m², mín. 3.450 W)</td><td>${nf(c.loc[i])}</td>${pr?'':`<td>${rm('loc',i)}</td>`}</tr>`);
+  P.gar.forEach((x,i)=>h+=`<tr><td>Garaje</td><td>${inp(`prev.gar.${i}.m2`,x.m2||0)} m², ${sel(`prev.gar.${i}.vent`,x.vent||'nat',{nat:'ventilación natural (10 W/m²)',for:'ventilación forzada (20 W/m²)'})}</td><td>${nf(c.gar[i])}</td>${pr?'':`<td>${rm('gar',i)}</td>`}</tr>`);
+  h+=`<tr><td colspan="2"><b>Potencia total prevista</b> · intensidad en trifásica 400 V con cos φ 0,9</td><td><b>${nf(Math.round(c.tot))} W</b> · ${nf(c.I.toFixed(1))} A</td>${e4}</tr></tbody></table>`;
+  if(!pr)h+=`<div class="row" style="margin:10px 0 4px"><button data-add="viv">+ Viviendas</button><button data-add="sg">+ Servicios generales</button><button data-add="loc">+ Local u oficina</button><button data-add="gar">+ Garaje</button><label class="ck"><input type="checkbox" data-e="prev.pdf"${P.pdf?' checked':''}> Incluir la previsión en el PDF</label></div>`;
+  }
+  // DI
+  const s=iga?secOf(iga):0,du=iga?duOf(iga,s):0,lim=duMaxDI();
+  h+=`<h2${!pr||P.pdf?' style="margin-top:22px"':''}>Derivación individual <small>ITC-BT-15</small></h2>`;
+  if(!iga)h+=`<p class="note">Añade el interruptor general (IGA) para calcularla.</p>`;
+  else{
+    h+=`<div class="egrid"><label>Longitud (m) ${inp('di.lon',E.di.lon)}</label><label>Situación de los contadores ${sel('di.cont',E.di.cont,Object.fromEntries(Object.entries(DICONT).map(([k,v])=>[k,`${v[0]} (ΔU ≤ ${nf(v[1])} %)`])))}</label><label>Icc conocida en el cuadro (kA, opcional) ${inp('di.icc',E.di.icc||'')}</label><label>Línea general de alimentación, longitud (m) ${inp('di.lgaL',E.di.lgaL||'')}</label><label>LGA, sección (mm²) ${inp('di.lgaS',E.di.lgaS||'')}</label>${pr?'':`<label>Método de instalación por defecto <select data-e="met">${Object.entries(METS).map(([k,v])=>`<option value="${k}"${metOf({})===k?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`}<label>Cable ${pr?`<b>${esc(CAB().di)}</b>`:`<input data-e="cab.di" type="text" value="${esc(CAB().di)}">`}</label>${pr?'':`<label>Cable de los circuitos interiores <input data-e="cab.int" type="text" value="${esc(CAB().int)}"></label>`}</div>`;
+    h+=`<table class="stack et"><tbody><tr><td>Potencia de cálculo (IGA ${iga.In} A, ${tri(iga)?'trifásica 400 V':'monofásica 230 V'})</td><td><b>${nf(pmax(iga))} W</b></td></tr>
+    <tr><td>Sección ${iga.sec&&iga.sec!=='auto'?'elegida en la ficha del IGA':'calculada'}</td><td><b>W0 · ${esc(cabTxt(iga))} mm²</b> (Iz ≈ ${nf(izOf(iga,s))} A)</td></tr>
+    <tr><td>Caída de tensión</td><td><b>${nf(du.toFixed(2))} %</b> (máximo ${nf(lim)} %)</td></tr>
+    <tr><td>Tubo</td><td>Ø ${tuboOf(iga)} mm como mínimo</td></tr>${iccData()?`<tr><td>Cortocircuito máximo en el cuadro</td><td><b>${nf((iccData().icc/1000).toFixed(1))} kA</b> ${iccData().known?'(dato conocido)':'(0,8·U/R, Guía técnica del REBT)'}</td></tr>`:''}</tbody></table>`;
+    h+=`<ul class="glob">${ok(s>=6,'Sección mínima de 6 mm².')}${ok(du<=lim,`Caída de tensión ${nf(du.toFixed(2))} % ≤ ${nf(lim)} %.`)}${ok(izOf(iga,s)>=iga.In,`El cable admite ${nf(izOf(iga,s))} A ≥ ${iga.In} A del IGA.`)}</ul>`;
+  }
+  // tierra
+  h+=`<h2 style="margin-top:22px">Puesta a tierra <small>ITC-BT-18 e ITC-BT-26</small></h2>`;
+  h+=`<div class="egrid"><label>Terreno ${sel('t.ter',T.ter,Object.fromEntries(Object.entries(TERRENO).map(([k,v])=>[k,k==='otro'?v:`${v} (${k} Ω·m)`])))}</label>${T.ter==='otro'?`<label>Resistividad (Ω·m) ${inp('t.rho',T.rho)}</label>`:''}
+   <label>Anillo de cobre desnudo 35 mm² (m) ${inp('t.anillo',T.anillo)}</label><label>Nº de picas ${inp('t.picas',T.picas)}</label><label>Longitud de pica (m) ${inp('t.lp',T.lp)}</label>
+   <label class="ck">${pr?(T.pr?'<b>Con pararrayos</b>':'<b>Sin pararrayos</b>'):`<input type="checkbox" data-e="t.pr"${T.pr?' checked':''}> El edificio tiene pararrayos`}</label></div>`;
+  h+=`<table class="stack et"><tbody>${t.La>0?`<tr><td>Anillo enterrado: R = 2ρ/L</td><td>${nf(t.Ra.toFixed(1))} Ω</td></tr>`:''}${t.n?`<tr><td>Cada pica: R = ρ/L</td><td>${nf(t.Rp.toFixed(1))} Ω</td></tr>`:''}
+   <tr><td><b>Resistencia de tierra estimada</b> (electrodos en paralelo, bien separados)</td><td><b>${isFinite(t.R)?nf(t.R.toFixed(1))+' Ω':'—'}</b></td></tr>
+   <tr><td>Tensión de contacto con ${nf(t.ia*1000)} mA de diferencial</td><td>${isFinite(t.R)?nf(t.uc.toFixed(2))+' V':'—'}</td></tr></tbody></table>`;
+  h+=`<ul class="glob">${ok(isFinite(t.R)&&t.R<=t.rmax,`Resistencia ≤ ${t.rmax} Ω, valor de referencia de la Guía técnica GUIA-BT-26 ${T.pr?'con':'sin'} pararrayos.${isFinite(t.R)&&t.R>t.rmax?` Con este anillo harían falta unas ${t.need} picas de ${nf(t.Lp)} m.`:''}`)}${ok(isFinite(t.R)&&t.uc<=24,'Tensión de contacto ≤ 24 V (locales húmedos) y ≤ 50 V (secos), ITC-BT-18.')}</ul>`;
+  h+=`<p class="note">Conductor de tierra enterrado de cobre desnudo de 35 mm² en anillo bajo la cimentación; línea principal de tierra de 16 mm² de cobre como mínimo; conductores de protección según la tabla 2 de la ITC-BT-19 (igual a la fase hasta 16 mm²). Las fórmulas de la ITC-BT-18 dan un valor aproximado: la resistencia real se mide al terminar la obra.</p></div>`;
+  return h;
+}
+
+// ---------- memoria técnica y datos para el certificado ----------
+function memData(){
+  const iga=st.devs.find(d=>d.tipo==='iga'),circ=st.devs.filter(isCirc),ptot=circ.reduce((a,d)=>a+potOf(d),0),t=tierraCalc(),pc=prevCalc(),E=ENL();
+  return {iga,circ,ptot,t,pc,E,U:iga&&tri(iga)?'400/230 V trifásica':'230 V monofásica',grado:elevadaOf()?'Elevada':'Básica',pts:planCount()};
+}
+function protTxt(d){return d.tipo==='dif'?`Diferencial ${d.polos} ${d.In} A ${d.sens} mA clase ${d.clase}`:d.tipo==='rcbo'?`Magnetotérmico-diferencial ${d.polos} ${d.curva}${d.In} ${d.sens} mA`:d.tipo==='spd'?`Protector de sobretensiones tipo 2 ${d.polos}`:CORTO[d.tipo]?`${CORTO[d.tipo]} ${resumen(d)}`:`Magnetotérmico ${d.polos} ${d.curva}${d.In} ${d.icn?(d.icn/1000)+' kA':''}`;}
+function memParts(pr){
+  const m=memData(),{iga,t,pc,E}=m,kv=r=>`<table class="kv">${r.filter(x=>x[1]!==''&&x[1]!=null).map(([a,b])=>`<tr><th>${a}</th><td>${esc(b)}</td></tr>`).join('')}</table>`;
+  const a=`<h2>1. Objeto</h2><p>Esta memoria técnica de diseño describe la instalación eléctrica de baja tensión de ${esc((st.uso||'vivienda').toLowerCase())}${st.empl?` situada en ${esc(st.empl)}`:''}${st.titular?`, cuyo titular es ${esc(st.titular)}`:''}, para su tramitación conforme al Reglamento Electrotécnico para Baja Tensión (RD 842/2002).</p>
+  <h2>2. Datos generales</h2>${kv([['Titular',st.titular||'—'],['NIF',st.nif||''],['Emplazamiento',st.empl||'—'],['Referencia catastral',st.refcat||''],['Uso',st.uso||'Vivienda'],['Empresa instaladora',st.empresa||'—'],['Nº de registro',st.nreg||''],['Instalador autorizado',st.instalador||'—']])}
+  <h2>3. Suministro y potencia</h2>${kv([['Tensión',m.U+', 50 Hz'],['Esquema de conexión','TT (ITC-BT-08)'],['Grado de electrificación',m.grado],['Potencia máxima admisible',iga?`${nf(pmax(iga))} W (IGA ${iga.In} A)`:'—'],['Potencia instalada (suma de circuitos)',nf(m.ptot)+' W'],...(E.prev.pdf?[['Previsión de cargas del edificio (ITC-BT-10)',`${nf(Math.round(pc.tot))} W`]]:[]),...(FV().on?[['Autoconsumo fotovoltaico (ITC-BT-40)',`${nf(fvCalc().kwp.toFixed(2))} kWp, inversor ${nf(FV().kw)} kW, ${FVMOD[FV().mod].toLowerCase()}`]]:[])])}
+  <h2>4. Instalación de enlace</h2>${iga?kv([['Derivación individual',`${cabTxt(iga)} mm² ${CAB().di}`],['Longitud',nf(lonOf(iga))+' m'],['Caída de tensión',`${nf(duOf(iga,secOf(iga)).toFixed(2))} % (máximo ${nf(duMaxDI())} %)`],['Tubo',`Ø ${tuboOf(iga)} mm`],['Contadores',DICONT[E.di.cont][0]]]):'<p>Sin interruptor general definido.</p>'}`;
+  const prot=st.devs.filter(d=>['iga','dif','spd'].includes(d.tipo));
+  const b=`<h2>5. Instalación interior</h2><p>Cuadro general de mando y protección de ${st.filas} × ${st.mods} módulos, gama ${esc(st.gama)}, situado junto a la entrada de la vivienda. Conductores ${esc(CAB().int)} de cobre bajo tubo empotrado.</p>
+  <h3>Protecciones generales</h3><table>${prot.map(d=>`<tr><td><b>${esc(d.cod)}</b></td><td>${esc(protTxt(d))}</td></tr>`).join('')}</table>
+  <h3>Circuitos</h3><table><tr><th>Circuito</th><th>Tipo</th><th>Protección</th><th>Conductores</th><th>Tubo</th><th>Puntos</th></tr>${m.circ.map(d=>`<tr><td><b>${esc(d.cod)}</b> ${esc(d.nom)}</td><td>${esc(d.ctype||'—')}</td><td>${esc(d.curva+d.In)}${d.tipo==='rcbo'?' '+d.sens+' mA':''}</td><td>${esc(cabTxt(d))}</td><td>Ø${tuboOf(d)}</td><td>${m.pts[d.id]||'—'}</td></tr>`).join('')}</table>
+  <h2>6. Puesta a tierra</h2>${kv([['Terreno',`${TERRENO[E.t.ter]||''} (ρ = ${nf(t.rho)} Ω·m)`],['Electrodos',[t.La>0?`anillo de Cu desnudo 35 mm² de ${nf(t.La)} m`:'',t.n?`${t.n} picas de ${nf(t.Lp)} m`:''].filter(Boolean).join(' y ')||'—'],['Resistencia estimada',isFinite(t.R)?nf(t.R.toFixed(1))+' Ω':'—'],['Línea principal de tierra','Cu 16 mm² como mínimo']])}
+  <h2>7. Normativa</h2><p>RD 842/2002, Reglamento Electrotécnico para Baja Tensión, y en especial sus ITC-BT-08, 10, 15, 17, 18, 19, 21, 23, 25 y 26; normas UNE de obligado cumplimiento y normas particulares de la empresa distribuidora.</p>
+  ${pr&&st.obs?`<h2>8. Observaciones</h2><p>${esc(st.obs).replace(/\n/g,'<br>')}</p>`:''}`;
+  return [a,b];
+}
+function cieText(){
+  const m=memData(),{iga,t}=m,L=[['Titular',st.titular],['NIF',st.nif],['Emplazamiento',st.empl],['Referencia catastral',st.refcat],['Uso',st.uso||'Vivienda'],['Tensión',m.U],['Esquema de conexión','TT'],['Grado de electrificación',m.grado],
+   ['Potencia máxima admisible (W)',iga?pmax(iga):''],['Potencia instalada (W)',m.ptot],['Interruptor general',iga?`${iga.polos} ${iga.In} A ${iga.icn/1000} kA`:''],
+   ['Derivación individual',iga?`${cabTxt(iga)} mm² ${CAB().di}, ${lonOf(iga)} m`:''],['Diferenciales',st.devs.filter(d=>d.tipo==='dif'||d.tipo==='rcbo').map(d=>`${d.cod} ${d.In} A ${d.sens} mA ${d.clase||''}`.trim()).join('; ')],
+   ['Nº de circuitos',m.circ.length],...(FV().on?[['Autoconsumo fotovoltaico',`${fvCalc().kwp.toFixed(2)} kWp, inversor ${FV().kw} kW, ${FVMOD[FV().mod]}`]]:[]),['Resistencia de tierra (Ω)',VER().tierra!==''&&VER().tierra!=null?VER().tierra+' (medida)':isFinite(t.R)?t.R.toFixed(1)+' (estimada, medir)':''],['Resistencia de aislamiento (MΩ)',VER().aisl!==''&&VER().aisl!=null?VER().aisl:'(medir)'],['Empresa instaladora',st.empresa],['Nº de registro',st.nreg],['Instalador autorizado',st.instalador],['Fecha',st.fecha]];
+  return L.map(([a,b])=>`${a}: ${b===undefined||b===null||b===''?'—':b}`).join('\n');
+}
+function memView(){
+  const [a,b]=memParts();
+  return `<div class="mem"><div class="row"><button id="mcie" class="pri">Copiar datos para el certificado (CIE)</button><button id="mdat">Editar datos del proyecto</button></div>${a}${b}
+  <h2>8. Observaciones</h2><textarea id="mobs" placeholder="Texto libre que saldrá en la memoria">${esc(st.obs||'')}</textarea>
+  <h2>Datos para el certificado (CIE)</h2><pre style="white-space:pre-wrap;font-size:13px;background:var(--side,transparent);border:1px solid var(--line);border-radius:8px;padding:10px">${esc(cieText())}</pre></div>`;
+}
+function labelsHTML(){
+  const L=layout(),N=+st.mods,rows=[];
+  for(let r=0;r<+st.filas;r++){
+    const ps=L.pos.filter(p=>p.row===r).sort((a,b)=>a.col-b.col);let c=0,h='';
+    for(const p of ps){if(p.col>c)h+=`<div style="width:${(p.col-c)*18}mm"></div>`;const d=p.d,m=nmods(d);
+      const sub=isCirc(d)?`${d.curva}${d.In}${d.tipo==='rcbo'?' · '+d.sens+' mA':''}`:d.tipo==='dif'?`${d.In} A · ${d.sens} mA`:d.tipo==='iga'?`${d.curva}${d.In}`:'';
+      h+=`<div style="width:${m*18}mm"><b>${esc(d.cod)}</b>${esc(m>1||String(d.nom).length<10?d.nom:String(d.nom).slice(0,9)+'…')}<em>${esc(sub)}</em></div>`;c=p.col+m;}
+    if(c<N)h+=`<div style="width:${(N-c)*18}mm"></div>`;
+    rows.push(`<p class="lbl-h">Fila ${r+1}</p><div class="lbl">${h}</div>`);
+  }
+  return `<div class="lbls"><p style="font-size:8.5pt;color:#000;margin:0">Imprime esta hoja al 100 % (sin «ajustar a la página»): cada módulo mide 18 mm. Recorta por las líneas y colócala en el portaetiquetas de cada fila.</p>${rows.join('')}</div>`;
+}
+
+// ---------- verificaciones (ITC-BT-19 y UNE-HD 60364-6) ----------
+function VER(){const v=st.ver||(st.ver={});v.c=v.c||{};v.d=v.d||{};return v;}
+const AISMIN=.5; // MΩ, ITC-BT-19 tabla 3, ensayo a 500 V c.c.
+function verCheck(){
+  const V=VER(),out=[];const num=x=>x!==''&&x!=null&&!isNaN(+x);
+  for(const d of st.devs.filter(isCirc)){const c=V.c[d.id]||{};if(num(c.ais))out.push({ok:+c.ais>=AISMIN,t:`${d.cod}: aislamiento ${nf(c.ais)} MΩ (mínimo ${nf(AISMIN)} MΩ)`});if(c.pe===false)out.push({ok:false,t:`${d.cod}: falta continuidad del conductor de protección`});}
+  for(const d of st.devs.filter(d=>d.tipo==='dif'||d.tipo==='rcbo')){const c=V.d[d.id]||{},n=+d.sens||30;
+    if(num(c.i))out.push({ok:+c.i>=n/2&&+c.i<=n,t:`${d.cod}: dispara a ${nf(c.i)} mA (debe estar entre ${n/2} y ${n} mA)`});
+    if(num(c.t))out.push({ok:+c.t<=300,t:`${d.cod}: tiempo de disparo ${nf(c.t)} ms con IΔn (máximo 300 ms)`});
+    if(c.test===false)out.push({ok:false,t:`${d.cod}: el botón de prueba no dispara`});}
+  if(num(V.tierra)){const ia=tierraCalc().ia,uc=+V.tierra*ia;out.push({ok:uc<=24,t:`Tierra medida ${nf(V.tierra)} Ω: tensión de contacto ${nf(uc.toFixed(2))} V (máximo 24 V en locales húmedos)`});out.push({ok:+V.tierra<=(ENL().t.pr?15:37),t:`Tierra medida ${nf(V.tierra)} Ω frente a ${ENL().t.pr?15:37} Ω de referencia (GUIA-BT-26)`});}
+  if(num(V.aisl))out.push({ok:+V.aisl>=AISMIN,t:`Aislamiento general ${nf(V.aisl)} MΩ (mínimo ${nf(AISMIN)} MΩ)`});
+  return out;
+}
+function verView(pr){
+  const V=VER(),num=(k,v,w='5.5em')=>pr?(v!==''&&v!=null?esc(nf(v)):'<span class="blank"></span>'):`<input data-v2="${k}" type="number" min="0" step="any" value="${esc(v??'')}" style="width:${w}">`;
+  const txt=(k,v)=>pr?(v?esc(v):'<span class="blank w"></span>'):`<input data-v2="${k}" type="text" value="${esc(v||'')}">`;
+  const yn=(k,v)=>pr?(v===true?'Sí':v===false?'<b>No</b>':'<span class="blank"></span>'):`<select data-v2="${k}"><option value=""${v==null?' selected':''}>—</option><option value="1"${v===true?' selected':''}>Sí</option><option value="0"${v===false?' selected':''}>No</option></select>`;
+  const R=verCheck(),bad=R.filter(r=>!r.ok).length;
+  let h=`<div class="calc enl ver"><h2>Protocolo de verificaciones <small>ITC-BT-19 · UNE-HD 60364-6</small></h2>`;
+  if(!pr)h+=`<p class="note">Apunta lo que mides en la obra. Lo que quede en blanco sale en el PDF con casillas para rellenar a mano.</p>`;
+  h+=`<div class="egrid"><label>Fecha ${txt('fecha',V.fecha)}</label><label>Equipo de medida (marca y modelo) ${txt('equipo',V.equipo)}</label><label>Nº de serie ${txt('serie',V.serie)}</label><label>Calibración válida hasta ${txt('calib',V.calib)}</label>
+   <label>Tensión medida (V) ${num('tension',V.tension)}</label><label>Resistencia de tierra (Ω) ${num('tierra',V.tierra)}</label><label>Aislamiento general (MΩ) ${num('aisl',V.aisl)}</label><label>Polaridad correcta ${yn('pol',V.pol)}</label></div>`;
+  h+=`<h3>Circuitos</h3><table class="stack et"><thead><tr><th>Circuito</th><th>Aislamiento (MΩ, 500 V)</th><th>Continuidad PE (Ω)</th><th>Continuidad PE correcta</th></tr></thead><tbody>${st.devs.filter(isCirc).map(d=>{const c=V.c[d.id]||{};return `<tr><td><b>${esc(d.cod)}</b> ${esc(d.nom)}</td><td>${num(`c.${d.id}.ais`,c.ais)}</td><td>${num(`c.${d.id}.cont`,c.cont)}</td><td>${yn(`c.${d.id}.pe`,c.pe)}</td></tr>`;}).join('')}</tbody></table>`;
+  h+=`<h3>Diferenciales</h3><table class="stack et"><thead><tr><th>Aparato</th><th>IΔn</th><th>Corriente de disparo (mA)</th><th>Tiempo con IΔn (ms)</th><th>Botón de prueba</th></tr></thead><tbody>${st.devs.filter(d=>d.tipo==='dif'||d.tipo==='rcbo').map(d=>{const c=V.d[d.id]||{};return `<tr><td><b>${esc(d.cod)}</b> ${esc(d.nom)}</td><td>${d.sens} mA ${esc(d.clase||'')}</td><td>${num(`d.${d.id}.i`,c.i)}</td><td>${num(`d.${d.id}.t`,c.t)}</td><td>${yn(`d.${d.id}.test`,c.test)}</td></tr>`;}).join('')}</tbody></table>`;
+  if(R.length)h+=`<h3>${bad?bad+' resultados a revisar':'Todas las medidas cumplen'}</h3><ul class="glob">${R.map(r=>`<li class="${r.ok?'ok':'ko'}"><b>${r.ok?'Cumple':'Revisar'}</b> ${esc(r.t)}</li>`).join('')}</ul>`;
+  h+=`<p class="note">Criterios: aislamiento ≥ ${nf(AISMIN)} MΩ con 500 V c.c. (ITC-BT-19); diferenciales que disparan entre el 50 % y el 100 % de su sensibilidad y en 300 ms o menos con IΔn; tensión de contacto con la tierra medida ≤ 24 V.</p></div>`;
+  return h;
+}
+
+// ---------- cable y tubo para el pedido ----------
+function condColors(d){
+  const k=KINDS[d.polos],tr=k.replace('N','').length>=3;
+  if(!tr)return ['marrón','azul'];
+  const c=['marrón','negro','gris'];if(k.includes('N')||d.polos==='4P')c.push('azul');return c;
+}
+function materialLines(){
+  const mg=1+(+st.margen>=0&&st.margen!==''&&st.margen!=null?+st.margen:10)/100,cab=new Map(),tub=new Map();
+  const add=(m,k,v,o)=>{const e=m.get(k)||Object.assign({q:0},o);e.q+=v;m.set(k,e);};
+  for(const d of st.devs){
+    if(d.exist||!(isCirc(d)||d.tipo==='iga'))continue;
+    const L=lonOf(d)*mg,s=secOf(d),tp=d.tipo==='iga'?CAB().di:CAB().int;
+    for(const c of condColors(d))add(cab,tp+'|'+s+'|'+c,L,{desc:`Cable ${tp} ${nf(s)} mm² ${c}`,s});
+    add(cab,tp+'|'+peOf(s)+'|vy',L,{desc:`Cable ${tp} ${nf(peOf(s))} mm² verde-amarillo`,s:peOf(s)});
+    add(tub,tuboOf(d),L,{desc:`Tubo corrugado Ø ${tuboOf(d)} mm`,d:tuboOf(d)});
+  }
+  const r=x=>Math.ceil(x.q);
+  return [...[...cab.values()].sort((a,b)=>a.s-b.s||a.desc.localeCompare(b.desc)).map(x=>({q:r(x),u:'m',desc:x.desc,ref:'',m:'',mec:1})),...[...tub.values()].sort((a,b)=>a.d-b.d).map(x=>({q:r(x),u:'m',desc:x.desc,ref:'',m:'',mec:1}))];
+}
+function pedidoCSV(){
+  const t=document.createElement('table');t.innerHTML=$('bom').innerHTML;
+  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const lines=[['Cantidad','Unidad','Descripción','Gama','Referencia'].map(q).join(';')];
+  for(const tr of t.querySelectorAll('tbody tr')){const c=[...tr.cells].map(x=>x.textContent.trim());const m=c[0].endsWith(' m');lines.push([m?c[0].slice(0,-2):c[0],m?'m':'ud',c[1],c[2]==='—'?'':c[2],c[3]==='Pendiente'?'':c[3]].map(q).join(';'));}
+  return '﻿'+lines.join('\r\n');
+}
+
+// ---------- autoconsumo fotovoltaico (ITC-BT-40) ----------
+function FV(){const f=st.fv||(st.fv={});
+  f.m=Object.assign({wp:450,voc:49.5,isc:11.6,vmp:41.5,imp:10.85},f.m||{});
+  for(const [k,v] of Object.entries({on:false,n:10,str:1,kw:4,fases:'mono',vmax:600,ldc:20,lac:10,mod:'comp',bat:false}))if(f[k]===undefined)f[k]=v;
+  return f;}
+const FVMOD={sin:'Sin excedentes (con sistema antivertido)',comp:'Con excedentes, acogido a compensación',venta:'Con excedentes, no acogido a compensación'};
+const IZDC={2.5:41,4:55,6:70,10:98,16:132}; // orientativo, cable H1Z2Z2-K unipolar al aire
+const INS=[10,16,20,25,32,40,50,63];
+function fvCalc(){
+  const F=FV(),M=F.m,n=Math.max(0,Math.round(+F.n||0)),ns=Math.max(1,Math.round(+F.str||1)),Ns=Math.floor(n/ns),kwp=n*M.wp/1000;
+  const voc=M.voc*Ns*1.1,vmp=M.vmp*Ns,idc=M.isc*1.25,ldc=+F.ldc||0;
+  let sdc=0,dudc=0;for(const s of [2.5,4,6,10,16]){const du=vmp?2*ldc*M.imp/(GAMMA*s*vmp)*100:0;if(IZDC[s]>=idc&&du<=1.5){sdc=s;dudc=du;break;}}
+  if(!sdc){sdc=16;dudc=vmp?2*ldc*M.imp/(GAMMA*16*vmp)*100:0;}
+  const tr=F.fases==='tri',iac=(+F.kw||0)*1000/(tr?Math.sqrt(3)*400:230),In=INS.find(x=>x>=1.25*iac)||63;
+  const fake={polos:tr?'4P':'1P+N',In,met:F.met||'',pot:(+F.kw||0)*1000,lon:+F.lac||0,tipo:'pia'};
+  let sac=0;for(const s of SECS){if(s<Math.max(2.5,SEC[In]||2.5))continue;if(izOf(fake,s)<In)continue;if(duOf(fake,s)>1.5)continue;sac=s;break;}if(!sac)sac=50;
+  const fus=ns>=3?{min:1.5*M.isc,max:2.4*M.isc}:null;
+  return {n,ns,Ns,kwp,voc,vmp,idc,sdc,dudc,iac,In,sac,duac:duOf(fake,sac),fus,ratio:+F.kw?kwp/+F.kw:0,tr,rest:n-Ns*ns};
+}
+function fvSvg(){
+  const F=FV(),c=fvCalc(),W=980,H=215,y=95;
+  const box=(x,w,t1,t2,t3)=>`<rect class="ln" x="${x}" y="${y-38}" width="${w}" height="76" rx="4" style="fill:#fff"/><text x="${x+w/2}" y="${y-16}" font-size="10" style="font-weight:700;text-anchor:middle">${esc(t1)}</text><text x="${x+w/2}" y="${y+2}" font-size="8.5" style="text-anchor:middle">${esc(t2)}</text><text x="${x+w/2}" y="${y+16}" font-size="8.5" style="text-anchor:middle">${esc(t3||'')}</text>`;
+  let s=`<svg class="uf" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="width:max(100%,700px);height:auto" role="img" aria-label="Esquema unifilar de la instalación fotovoltaica">`;
+  s+=`<rect x="6" y="6" width="${W-12}" height="${H-12}" fill="none" stroke="#1b1d22"/>`;
+  s+=`<path class="ln" d="M150 ${y}H${W-60}"/>`;
+  // generador
+  s+=`<g><rect class="ln" x="20" y="${y-46}" width="130" height="92" style="fill:#fff"/>${[0,1,2].map(i=>`<rect class="ln" x="${32+i*38}" y="${y-34}" width="30" height="40"/><path class="ln" d="M${32+i*38} ${y-14}h30M${47+i*38} ${y-34}v40"/>`).join('')}<text x="85" y="${y+22}" font-size="9" style="font-weight:700;text-anchor:middle">Generador FV ${nf(c.kwp.toFixed(2))} kWp</text><text x="85" y="${y+35}" font-size="8" style="text-anchor:middle">${c.ns} × ${c.Ns} módulos de ${nf(F.m.wp)} Wp</text></g>`;
+  let x=178;
+  if(c.fus){s+=box(x,92,'Fusibles gPV',`${nf(Math.ceil(c.fus.min))}–${nf(Math.floor(c.fus.max))} A`,'uno por cadena');x+=112;}
+  s+=box(x,104,'Seccionador c.c.',`≥ ${nf(Math.ceil(c.voc))} V`,`≥ ${nf(Math.ceil(c.idc*c.ns))} A`);x+=124;
+  s+=box(x,100,'Protector c.c.','tipo 2',`Ucpv ≥ ${nf(Math.ceil(c.voc))} V`);x+=120;
+  s+=`<rect class="ln" x="${x}" y="${y-38}" width="110" height="76" rx="4" style="fill:#fff"/><path class="ln" d="M${x} ${y+38}L${x+110} ${y-38}"/><text x="${x+24}" y="${y-18}" font-size="15" style="text-anchor:middle">=</text><text x="${x+86}" y="${y+24}" font-size="15" style="text-anchor:middle">~</text><text x="${x+55}" y="${y+54}" font-size="9" style="font-weight:700;text-anchor:middle">Inversor ${nf(F.kw)} kW ${c.tr?'trifásico':'monofásico'}</text>`;x+=130;
+  s+=box(x,110,'Magnetotérmico',`${c.tr?'4P':'1P+N'} C${c.In}`,`${c.tr?'4':'2'}×${nf(c.sac)}+T mm²`);x+=130;
+  s+=box(x,100,'Diferencial','30 mA clase A','(B si lo pide el inversor)');x+=116;
+  s+=`<path class="ln bus" d="M${W-60} ${y-40}V${y+40}"/><text x="${W-52}" y="${y-46}" font-size="9" style="font-weight:700">CGMP</text>`;
+  s+=`<text x="20" y="${H-34}" font-size="9">Cable de continua H1Z2Z2-K ${nf(c.sdc)} mm², ${nf(F.ldc)} m (ΔU ${nf(c.dudc.toFixed(2))} %). Cable de alterna ${esc(CAB().int)} ${nf(c.sac)} mm², ${nf(F.lac)} m (ΔU ${nf(c.duac.toFixed(2))} %).</text>`;
+  s+=`<text x="20" y="${H-18}" font-size="9">Modalidad: ${esc(FVMOD[F.mod])}${F.bat?' · con baterías':''}${F.mod==='sin'?' · requiere sistema antivertido':''}.</text>`;
+  return s+'</svg>';
+}
+function fvView(pr){
+  const F=FV(),c=fvCalc(),M=F.m;
+  const inp=(k,v)=>pr?`<b>${esc(nf(v))}</b>`:`<input data-f="${k}" type="number" min="0" step="any" value="${esc(v)}" style="width:7em">`;
+  const sel=(k,v,o)=>pr?`<b>${esc(o[v])}</b>`:`<select data-f="${k}">${Object.entries(o).map(([a,b])=>`<option value="${a}"${a===String(v)?' selected':''}>${esc(b)}</option>`).join('')}</select>`;
+  const ok=(b,t)=>`<li class="${b?'ok':'ko'}"><b>${b?'Cumple':'Revisar'}</b> ${t}</li>`;
+  if(!pr&&!F.on)return `<div class="calc enl"><h2>Autoconsumo fotovoltaico <small>ITC-BT-40</small></h2><p>Activa esta parte si la obra lleva placas solares: calcula cadenas, cables de continua y alterna, protecciones y dibuja su unifilar. También sale en el PDF y en la memoria.</p><div class="row" style="margin-top:12px"><button class="pri" data-fon="1">Añadir instalación fotovoltaica</button></div></div>`;
+  let h=`<div class="calc enl"><h2>Autoconsumo fotovoltaico <small>ITC-BT-40</small></h2>`+(pr?'<div class="fvp"><div>':'');
+  h+=`<h3>Módulos (datos de la ficha técnica)</h3><div class="egrid"><label>Potencia (Wp) ${inp('m.wp',M.wp)}</label><label>Voc (V) ${inp('m.voc',M.voc)}</label><label>Isc (A) ${inp('m.isc',M.isc)}</label><label>Vmp (V) ${inp('m.vmp',M.vmp)}</label><label>Imp (A) ${inp('m.imp',M.imp)}</label></div>`;
+  h+=`<h3>Generador e inversor</h3><div class="egrid"><label>Nº de módulos ${inp('n',F.n)}</label><label>Nº de cadenas ${inp('str',F.str)}</label><label>Inversor (kW) ${inp('kw',F.kw)}</label><label>Inversor ${sel('fases',F.fases,{mono:'Monofásico',tri:'Trifásico'})}</label><label>Tensión máx. de entrada c.c. (V) ${inp('vmax',F.vmax)}</label><label>Cable c.c. (m, ida) ${inp('ldc',F.ldc)}</label><label>Cable c.a. hasta el cuadro (m) ${inp('lac',F.lac)}</label><label>Modalidad ${sel('mod',F.mod,FVMOD)}</label>${pr?(F.bat?'<label>Con baterías</label>':''):`<label class="ck"><input type="checkbox" data-f="bat"${F.bat?' checked':''}> Con baterías</label>`}</div>`+(pr?'</div><div>':'');
+  h+=`<table class="stack et"><tbody>
+   <tr><td>Potencia pico</td><td><b>${nf(c.kwp.toFixed(2))} kWp</b> · relación c.c./c.a. ${nf(c.ratio.toFixed(2))}</td></tr>
+   <tr><td>Cadenas</td><td>${c.ns} de ${c.Ns} módulos${c.rest?` (sobran ${c.rest} módulos)`:''}</td></tr>
+   <tr><td>Tensión de cadena</td><td>Vmp ${nf(Math.round(c.vmp))} V · Voc en frío ≈ ${nf(Math.round(c.voc))} V</td></tr>
+   <tr><td>Cable de continua</td><td><b>H1Z2Z2-K ${nf(c.sdc)} mm²</b> · ${nf(c.idc.toFixed(1))} A por cadena (1,25·Isc) · ΔU ${nf(c.dudc.toFixed(2))} %</td></tr>
+   ${c.fus?`<tr><td>Fusibles gPV por cadena</td><td>entre ${nf(c.fus.min.toFixed(1))} y ${nf(c.fus.max.toFixed(1))} A (y no más que el fusible máximo del módulo)</td></tr>`:''}
+   <tr><td>Corriente de salida del inversor</td><td>${nf(c.iac.toFixed(1))} A → protección <b>C${c.In}</b> (≥ 125 %)</td></tr>
+   <tr><td>Cable de alterna</td><td><b>${c.tr?'4':'2'}×${nf(c.sac)}+T${nf(peOf(c.sac))} mm²</b> · ΔU ${nf(c.duac.toFixed(2))} %</td></tr></tbody></table>`;
+  h+=`<ul class="glob">${ok(!c.rest,'Todas las cadenas tienen el mismo número de módulos.')}${ok(c.voc<=+F.vmax,`Voc en frío ${nf(Math.round(c.voc))} V ≤ ${nf(F.vmax)} V del inversor.`)}${ok(c.dudc<=1.5&&c.duac<=1.5,'Caída de tensión ≤ 1,5 % en continua y en alterna (ITC-BT-40).')}${ok(c.ratio>=.8&&c.ratio<=1.35,`Relación potencia pico / inversor ${nf(c.ratio.toFixed(2))} (habitual entre 0,8 y 1,35).`)}</ul>`+(pr?'</div></div>':'');
+  h+=`<h3>Esquema unifilar</h3>${pr?fvSvg().replace('style="width:max(100%,700px);height:auto"','style="width:100%;height:auto;max-height:50mm"'):fvSvg()}`;
+  if(!pr)h+=`<div class="row" style="margin-top:12px"><button class="pri" data-fadd="1">Añadir sus protecciones al cuadro</button><button data-fon="0">Quitar la instalación fotovoltaica</button></div>`;
+  h+=`<p class="note">Cálculo orientativo. Voc en frío con un 10 % de margen (unos −10 °C); intensidades admisibles de continua orientativas para cable unipolar al aire. Comprueba siempre con las fichas del módulo y del inversor. En la modalidad sin excedentes el sistema antivertido es obligatorio.</p></div>`;
+  return h;
+}
+
+// ---------- código QR (modo byte, corrección M, versiones 1 a 10) ----------
+function qrSvg(text,mm){
+  const bytes=[...new TextEncoder().encode(text)];
+  const TAB=[null,[10,1,16,0,0],[16,1,28,0,0],[26,1,44,0,0],[18,2,32,0,0],[24,2,43,0,0],[16,4,27,0,0],[18,4,31,0,0],[22,2,38,2,39],[22,3,36,2,37],[26,4,43,1,44]];
+  const AL=[null,[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50]];
+  let v=1;for(;v<=10;v++){const t=TAB[v],cap=t[1]*t[2]+t[3]*t[4];if(4+(v<10?8:16)+8*bytes.length<=cap*8)break;}
+  if(v>10)return '';
+  const [ec,b1,d1,b2,d2]=TAB[v],cap=b1*d1+b2*d2,size=v*4+17;
+  const bits=[];const put=(x,n)=>{for(let i=n-1;i>=0;i--)bits.push((x>>>i)&1);};
+  put(4,4);put(bytes.length,v<10?8:16);for(const b of bytes)put(b,8);
+  put(0,Math.min(4,cap*8-bits.length));while(bits.length%8)bits.push(0);
+  const data=[];for(let i=0;i<bits.length;i+=8)data.push(parseInt(bits.slice(i,i+8).join(''),2));
+  for(let p=0;data.length<cap;p++)data.push(p%2?0x11:0xEC);
+  const mul=(x,y)=>{let z=0;for(let i=7;i>=0;i--){z=(z<<1)^((z>>>7)*0x11D);z^=((y>>>i)&1)*x;}return z;};
+  const div=[];for(let i=0;i<ec-1;i++)div.push(0);div.push(1);let root=1;
+  for(let i=0;i<ec;i++){for(let j=0;j<div.length;j++){div[j]=mul(div[j],root);if(j+1<div.length)div[j]^=div[j+1];}root=mul(root,2);}
+  const rem=d=>{const r=div.map(()=>0);for(const b of d){const f=b^r.shift();r.push(0);div.forEach((c,i)=>r[i]^=mul(c,f));}return r;};
+  const blocks=[];let k=0;for(let i=0;i<b1+b2;i++){const n=i<b1?d1:d2,d=data.slice(k,k+n);k+=n;blocks.push({d,e:rem(d)});}
+  const all=[];const mx=Math.max(d1,d2);for(let i=0;i<mx;i++)for(const b of blocks)if(i<b.d.length)all.push(b.d[i]);
+  for(let i=0;i<ec;i++)for(const b of blocks)all.push(b.e[i]);
+  const M=[...Array(size)].map(()=>Array(size).fill(false)),F=[...Array(size)].map(()=>Array(size).fill(false));
+  const set=(x,y,d)=>{M[y][x]=d;F[y][x]=true;};
+  for(let i=0;i<size;i++){set(6,i,i%2===0);set(i,6,i%2===0);}
+  const finder=(x,y)=>{for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const xx=x+dx,yy=y+dy,d=Math.max(Math.abs(dx),Math.abs(dy));if(xx>=0&&xx<size&&yy>=0&&yy<size)set(xx,yy,d!==2&&d!==4);}};
+  finder(3,3);finder(size-4,3);finder(3,size-4);
+  const al=AL[v],na=al.length;for(let i=0;i<na;i++)for(let j=0;j<na;j++){if(i===0&&j===0||i===0&&j===na-1||i===na-1&&j===0)continue;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)set(al[i]+dx,al[j]+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1);}
+  const fmt=mask=>{const d=(0<<3)|mask;let r=d;for(let i=0;i<10;i++)r=(r<<1)^((r>>>9)*0x537);const b=((d<<10)|r)^0x5412,g=i=>((b>>>i)&1)===1;
+    for(let i=0;i<=5;i++)set(8,i,g(i));set(8,7,g(6));set(8,8,g(7));set(7,8,g(8));for(let i=9;i<15;i++)set(14-i,8,g(i));
+    for(let i=0;i<8;i++)set(size-1-i,8,g(i));for(let i=8;i<15;i++)set(8,size-15+i,g(i));set(8,size-8,true);};
+  fmt(0);
+  if(v>=7){let r=v;for(let i=0;i<12;i++)r=(r<<1)^((r>>>11)*0x1F25);const b=(v<<12)|r;for(let i=0;i<18;i++){const bt=((b>>>i)&1)===1,a=size-11+i%3,c=Math.floor(i/3);set(a,c,bt);set(c,a,bt);}}
+  let i=0;for(let right=size-1;right>=1;right-=2){if(right===6)right=5;for(let vert=0;vert<size;vert++)for(let j=0;j<2;j++){const x=right-j,up=((right+1)&2)===0,y=up?size-1-vert:vert;if(!F[y][x]&&i<all.length*8){M[y][x]=((all[i>>>3]>>>(7-(i&7)))&1)===1;i++;}}}
+  const MF=[(x,y)=>(x+y)%2===0,(x,y)=>y%2===0,(x,y)=>x%3===0,(x,y)=>(x+y)%3===0,(x,y)=>(Math.floor(x/3)+Math.floor(y/2))%2===0,(x,y)=>x*y%2+x*y%3===0,(x,y)=>(x*y%2+x*y%3)%2===0,(x,y)=>((x+y)%2+x*y%3)%2===0];
+  const apply=m=>{for(let y=0;y<size;y++)for(let x=0;x<size;x++)if(!F[y][x]&&MF[m](x,y))M[y][x]=!M[y][x];};
+  const pen=()=>{let p=0,dark=0;for(let y=0;y<size;y++){let run=1;for(let x=1;x<=size;x++){if(x<size&&M[y][x]===M[y][x-1])run++;else{if(run>=5)p+=run-2;run=1;}}}
+    for(let x=0;x<size;x++){let run=1;for(let y=1;y<=size;y++){if(y<size&&M[y][x]===M[y-1][x])run++;else{if(run>=5)p+=run-2;run=1;}}}
+    for(let y=0;y<size-1;y++)for(let x=0;x<size-1;x++){const c=M[y][x];if(c===M[y][x+1]&&c===M[y+1][x]&&c===M[y+1][x+1])p+=3;}
+    for(const r of M)for(const c of r)if(c)dark++;p+=10*Math.floor(Math.abs(dark*20-size*size*10)/(size*size));return p;};
+  let best=0,bp=Infinity;for(let m=0;m<8;m++){apply(m);fmt(m);const p=pen();if(p<bp){bp=p;best=m;}apply(m);}
+  apply(best);fmt(best);
+  let d='';for(let y=0;y<size;y++)for(let x=0;x<size;x++)if(M[y][x])d+=`M${x+4} ${y+4}h1v1h-1z`;
+  const n=size+8;return `<svg viewBox="0 0 ${n} ${n}" style="width:${mm}mm;height:${mm}mm" shape-rendering="crispEdges" role="img" aria-label="Código QR"><rect width="${n}" height="${n}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+
+// ---------- hoja para el cliente ----------
+function clientHTML(){
+  const iga=st.devs.find(d=>d.tipo==='iga'),line=d=>`${esc(d.cod)} · ${esc(d.nom)}${isCirc(d)?` <span>(${esc(d.curva+d.In)})</span>`:''}`;
+  let esq='';
+  for(const d of st.devs){if(parentOf(d))continue;
+    if(d.tipo==='iga')esq+=`<li><b>${esc(d.cod)} · Interruptor general</b> ${d.In} A: corta toda la casa.</li>`;
+    else if(d.tipo==='spd')esq+=`<li><b>${esc(d.cod)} · Protector de sobretensiones</b>: protege los aparatos de picos de tensión.</li>`;
+    else if(d.tipo==='dif')esq+=`<li><b>${esc(d.cod)} · Diferencial</b> ${d.sens} mA: protege a las personas. Agrupa:<ul>${st.devs.filter(x=>parentOf(x)===d).map(x=>`<li>${line(x)}</li>`).join('')||'<li>—</li>'}</ul></li>`;
+    else esq+=`<li><b>${line(d)}</b>${d.tipo==='rcbo'?' · con diferencial propio':''}</li>`;}
+  const qr=st.url?qrSvg(st.url,26):'';
+  const card=(t,b)=>`<div class="ccard"><h3>${t}</h3>${b}</div>`;
+  return `<div class="cli">${card('Tu cuadro eléctrico',`<p class="sm">${esc(st.inst)}${st.empl?' · '+esc(st.empl):''}</p><ul class="esq">${esq}</ul>${qr?`<div class="qr">${qr}<span>Escanea para ver el esquema completo</span></div>`:''}`)}
+  ${card('Cómo usar tu instalación',`<ul class="ins">
+   <li><b>Si salta un diferencial:</b> desenchufa los aparatos de ese grupo y súbelo. Si vuelve a saltar, baja los magnetotérmicos de debajo, sube el diferencial y ve subiéndolos uno a uno: el que lo haga saltar tiene el fallo. Déjalo bajado y llámanos.</li>
+   <li><b>Si salta un magnetotérmico:</b> hay demasiados aparatos a la vez en ese circuito o alguno averiado. Desconecta alguno y vuelve a subirlo.</li>
+   <li><b>Si salta el general o el limitador de la compañía:</b> estás usando más potencia de la que admite la instalación o la contratada. Apaga aparatos grandes (horno, termo, aire acondicionado) y vuelve a subirlo.</li>
+   <li><b>Prueba los diferenciales</b> pulsando su botón «T» de vez en cuando, como indique el fabricante: deben saltar al momento.</li>
+   <li><b>No cambies</b> un interruptor por otro de más amperios ni amplíes la instalación por tu cuenta: hazlo siempre con una empresa instaladora habilitada.</li>
+   <li>Guarda esta hoja junto al certificado de la instalación (CIE).</li></ul>
+   <div class="ct"><b>${esc(st.empresa||'Empresa instaladora')}</b>${st.tel?' · Tel. '+esc(st.tel):''}${st.mail?' · '+esc(st.mail):''}${st.nreg?`<br>Nº de registro ${esc(st.nreg)}`:''}</div>
+   ${st.garantia?`<p class="sm"><b>Garantía:</b> ${esc(st.garantia)}</p>`:''}
+   <div class="fc"><span>Recibí conforme${st.cliNom||st.titular?': '+esc(st.cliNom||st.titular):''}${st.firmaFecha?' · '+esc(st.firmaFecha):''}</span>${st.firmaCli?`<img src="${st.firmaCli}" alt="">`:'<i></i>'}</div>`)}</div>`;
+}
+
+// ---------- comprobaciones ----------
+function checks(){
+  const iga=st.devs.find(d=>d.tipo==='iga'),circ=st.devs.filter(isCirc),rows=[],glob=[];
+  const pts=typeof planCount==='function'?planCount():{};
+  for(const d of circ){
+    const s=secOf(d),iz=izOf(d,s),du=duOf(d,s),it=ITC[d.ctype],w=[];
+    if(d.In>iz)w.push(`La protección (${d.In} A) supera lo que admite el cable (${nf(iz)} A)`);
+    if(du>DUMAX)w.push(`Caída de tensión ${nf(du.toFixed(2))} %, máximo ${DUMAX} %`);
+    if(it&&it.In&&d.In>it.In)w.push(`Calibre mayor que el de la ITC-BT-25 para ${d.ctype} (${it.In} A)`);
+    if(it&&it.s&&s<it.s)w.push(`Sección menor que la mínima para ${d.ctype} (${nf(it.s)} mm²)`);
+    if(d.tipo!=='rcbo'&&!parentOf(d))w.push('Sin diferencial aguas arriba (cuelga de la barra general)');
+    const im=iccMin(d),k=KMAG[d.curva]||10;
+    if(im&&im<k*d.In)w.push(`Cortocircuito mínimo al final del circuito ${nf(Math.round(im))} A, menor que ${k}·In = ${k*d.In} A (curva ${d.curva}): acorta, sube la sección o cambia la curva`);
+    if(d.ctype==='C13'){
+      const p=parentOf(d);
+      if(d.tipo!=='rcbo'&&(!p||st.devs.filter(x=>parentOf(x)===p).length>1))w.push('ITC-BT-52: cada punto de recarga necesita su propio diferencial de 30 mA');
+      const cl=d.tipo==='rcbo'?d.clase:p&&p.clase;if(cl==='AC')w.push('ITC-BT-52: el diferencial de la recarga debe ser de clase A como mínimo');
+      if(!st.devs.some(x=>x.tipo==='spd'))w.push('ITC-BT-52: hace falta protección contra sobretensiones transitorias y temporales (permanentes)');
+    }
+    if(it&&it.max&&pts[d.id]>it.max)w.push(`${pts[d.id]} puntos en planta; máximo ${it.max} para ${d.ctype}`);
+    rows.push({d,s,iz,du,w,pts:pts[d.id]||0});
+  }
+  const G=(ok,t)=>glob.push({ok,t});
+  if(!iga)G(false,'Falta el interruptor general automático (IGA).');
+  const types=new Set(circ.map(d=>d.ctype).filter(Boolean));
+  const elevada=[...types].some(t=>['C6','C7','C8','C9','C10','C11','C12'].includes(t))||(iga&&iga.In>=40);
+  G(true,`Grado de electrificación: ${elevada?'elevada (mínimo 9.200 W)':'básica (mínimo 5.750 W)'}.`);
+  if(iga)G(iga.In>=(elevada?40:25),`IGA de ${iga.In} A (${nf(pmax(iga))} W); para electrificación ${elevada?'elevada se exige 40 A':'básica se exigen 25 A'} como mínimo.`);
+  if(!types.size)G(false,'Asigna el tipo de circuito ITC-BT-25 (C1, C2…) a cada circuito para comprobar los mínimos.');
+  else{const f=['C1','C2','C3','C4','C5'].filter(t=>!types.has(t));G(!f.length,f.length?`Faltan circuitos obligatorios de electrificación básica: ${f.join(', ')}.`:'Están los circuitos obligatorios C1 a C5.');}
+  for(const g of st.devs.filter(d=>d.tipo==='dif')){
+    const n=st.devs.filter(d=>isCirc(d)&&parentOf(d)===g).length;
+    if(n>5)G(false,`El diferencial ${g.cod} protege ${n} circuitos; la ITC-BT-25 pide un diferencial por cada 5.`);
+    if(iga&&g.In<iga.In)G(false,`El diferencial ${g.cod} (${g.In} A) es de menor intensidad que el IGA (${iga.In} A).`);
+    if(g.sens>30)G(false,`El diferencial ${g.cod} es de ${g.sens} mA; en viviendas deben ser de 30 mA.`);
+  }
+  G(st.devs.some(d=>d.tipo==='spd'),st.devs.some(d=>d.tipo==='spd')?'Hay protección contra sobretensiones (ITC-BT-23).':'No hay protector contra sobretensiones; revisa si es obligatorio según la ITC-BT-23.');
+  const ptot=circ.reduce((a,d)=>a+potOf(d),0);
+  G(true,`Potencia instalada (suma de circuitos): ${nf(ptot)} W.`);
+  const I=iccData();
+  if(I){const ka=I.icc/1000,low=st.devs.filter(d=>d.icn&&d.icn<I.icc);
+    G(!low.length,`Cortocircuito máximo en el cuadro ≈ ${nf(ka.toFixed(1))} kA (${I.known?'dato de la distribuidora':'fórmula 0,8·U/R de la Guía técnica'}).${low.length?' Poder de corte insuficiente en: '+low.map(d=>`${d.cod} (${d.icn/1000} kA)`).join(', ')+'.':' Todos los aparatos tienen poder de corte suficiente.'}`);}
+  if(sysTri()){const {load}=phaseMap(),v=FASES.map(f=>load[f]),mx=Math.max(...v),avg=v.reduce((a,b)=>a+b,0)/3,des=avg?((mx-avg)/avg*100):0;
+    G(des<=20,`Reparto de fases: ${FASES.map(f=>`${f} ${nf(Math.round(load[f]))} W`).join(' · ')}. Desequilibrio ${nf(des.toFixed(0))} %${des>20?'; usa «Repartir fases»':''}.`);}
+  const ex=st.devs.filter(d=>d.exist);if(ex.length)G(true,`Reforma: ${ex.length} aparatos existentes se mantienen (${ex.map(d=>d.cod).join(', ')}).`);
+  return {rows,glob};
+}
+function calcView(){
+  const {rows,glob}=checks(),bad=rows.filter(r=>r.w.length).length+glob.filter(g=>!g.ok).length;
+  return `<div class="calc"><h2>${bad?bad+' puntos a revisar':'Todo cumple'}</h2>
+  <ul class="glob">${glob.map(g=>`<li class="${g.ok?'ok':'ko'}"><b>${g.ok?'Cumple':'Revisar'}</b> ${esc(g.t)}</li>`).join('')}</ul>
+  <div class="tbl"><table class="stack"><thead><tr><th>Circuito</th><th>Tipo</th><th>Protección</th><th>Potencia (W)</th><th>Long. (m)</th><th>Sección (mm²)</th><th>Método</th><th>Iz (A)</th><th>ΔU (%)</th><th>Icc mín (A)</th><th>Puntos</th><th>Estado</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr data-sel="${esc(r.d.id)}"><td><b>${esc(r.d.cod)}</b> ${esc(r.d.nom)}</td><td>${esc(r.d.ctype||'—')}</td><td>${esc(r.d.curva+r.d.In)}</td><td>${nf(potOf(r.d))}</td><td>${nf(lonOf(r.d))}</td><td>${nf(r.s)}</td><td>${metOf(r.d)}</td><td>${nf(r.iz)}</td><td>${nf(r.du.toFixed(2))}</td><td>${iccMin(r.d)?nf(Math.round(iccMin(r.d))):'—'}</td><td>${r.pts||'—'}</td><td class="${r.w.length?'ko':'ok'}">${r.w.length?esc(r.w.join('. ')):'Cumple'}</td></tr>`).join('')}
+  </tbody></table></div>
+  <p class="note">Cálculo orientativo: caída de tensión con conductividad del cobre a 70 °C (48 m/Ω·mm²) y cos φ = 1, límite del ${DUMAX} % en circuitos interiores; intensidades admisibles de cobre con aislamiento PVC según el método de instalación de cada circuito (UNE-HD 60364-5-52). Revisa siempre con la ITC-BT-19 y la ITC-BT-25 vigentes. Si no indicas potencia, se usa la máxima del calibre.</p></div>`;
+}
+
+// ---------- interfaz ----------
+function list(){
+  $('cnt').textContent=st.devs.length;
+  $('list').innerHTML=st.devs.map((d,i)=>{
+    const lv=depOf(d);
+    return `<li class="${d.id===st.sel?'on':''}"><button class="it" data-s="${esc(d.id)}" style="padding-left:${12+lv*18}px"><b>${esc(d.cod)} ${esc(d.nom)}</b><span>${esc(TIPOS[d.tipo].n)} · ${esc(resumen(d))}${d.exist?' · <em class="exi">existente</em>':''}${sysTri()&&isCirc(d)?' · '+esc(faseOf(d)):''}</span></button><button class="mv" data-u="${i}" aria-label="Subir" ${i?'':'disabled'}>▲</button><button class="mv" data-d="${i}" aria-label="Bajar" ${i<st.devs.length-1?'':'disabled'}>▼</button></li>`;
+  }).join('');
+}
+const opt=(arr,v)=>arr.map(o=>`<option${String(o)===String(v)?' selected':''}>${esc(o)}</option>`).join('');
+function form(){
+  const d=cur();
+  if(!d){$('fh').textContent='Propiedades';$('form').innerHTML='<p class="note w">Selecciona un aparato en la lista o en el cuadro.</p>';return;}
+  const T=TIPOS[d.tipo];
+  $('fh').textContent=`${d.cod} ${d.nom}`;
+  let h=`<label>Código<input type="text" id="f-cod" value="${esc(d.cod)}"></label>
+  <label>Nombre<input type="text" id="f-nom" value="${esc(d.nom)}"></label>
+  <label class="w">Tipo<select id="f-tipo">${Object.entries(TIPOS).map(([k,v])=>`<option value="${k}"${k===d.tipo?' selected':''}>${v.n}</option>`).join('')}</select></label>
+  <label>Polos<select id="f-polos">${opt(T.polos,d.polos)}</select></label>`;
+  if(KPRE[d.tipo]){const up=x=>{for(let y=x,n=0;y&&n<60;y=feedOf(y),n++)if(y===d)return true;return false;},cs=st.devs.filter(x=>x!==d&&(x.tipo==='dif'||AUXP.includes(x.tipo))&&!up(x)),cv=feedOf(d)||(d.par&&cs.find(x=>x.id===d.par&&x.tipo==='dif'))||parentOf(d);
+    h+=`<label class="w">Alimentado desde<select id="f-par"><option value="">Barra general</option>${cs.map(x=>`<option value="${esc(x.id)}"${cv===x?' selected':''}>${esc((t=>x.cod+' '+x.nom+(x.nom.toLowerCase().includes(t.split(' ')[0])?'':' · '+t))({dif:'diferencial',pia:'magnetotérmico',rcbo:'magnetotérmico-diferencial',ct:'contactor',tl:'telerruptor',ih:'horario'}[x.tipo]))}</option>`).join('')}</select></label>`;}
+  if(T.In.length)h+=`<label>Intensidad (A)<select id="f-In">${opt(T.In,d.In)}</select></label>`;
+  if(T.curva)h+=`<label>Curva<select id="f-curva">${opt(['B','C','D'],d.curva)}</select></label>`;
+  if(isCirc(d))h+=`<label class="w">Tipo de circuito (ITC-BT-25)<select id="f-ctype"><option value="">Sin asignar</option>${Object.entries(ITC).map(([k,v])=>`<option value="${k}"${d.ctype===k?' selected':''}>${k} · ${v.n}${v.In?` (${v.In} A, ${nf(v.s)} mm²)`:''}</option>`).join('')}</select></label>
+  <label>Potencia prevista (W)<input type="number" id="f-pot" min="0" step="50" value="${esc(d.pot??'')}" placeholder="${potOf(Object.assign({},d,{pot:''}))}"></label>
+  <label>Longitud (m)<input type="number" id="f-lon" min="0" step="1" value="${esc(d.lon??'')}" placeholder="15"></label>`;
+  if(isCirc(d)||d.tipo==='iga')h+=`<label>Sección (mm²)<select id="f-sec"><option value="auto"${!d.sec||d.sec==='auto'?' selected':''}>Automática (${nf(secAuto(d))})</option>${SECS.map(v=>`<option value="${v}"${String(d.sec)===String(v)?' selected':''}>${nf(v)}</option>`).join('')}</select></label>`;
+  if(T.icn)h+=`<label>Poder de corte (A)<select id="f-icn">${opt([4500,6000,10000],d.icn)}</select></label>`;
+  if(T.sens)h+=`<label>Sensibilidad (mA)<select id="f-sens">${opt([10,30,300],d.sens)}</select></label><label>Clase<select id="f-clase">${opt(['AC','A','A-SI','F','B'],d.clase)}</select></label>`;
+  h+=`<label class="w">Referencia Schneider<input type="text" id="f-ref" value="${esc(d.ref)}" placeholder="Del catálogo oficial"></label>
+  <div class="w imgbox"><b>Imagen del fabricante</b><span id="f-imgst">${kRef(d)&&imgs[kRef(d)]?'Imagen de la referencia '+esc(d.ref)+': '+esc(imgs[kRef(d)].name):imgs[kEx(d)]?'Imagen propia para este calibre: '+esc(imgs[kEx(d)].name):imgs[kGen(d)]?'Imagen propia para todos los calibres ('+esc(d.polos)+'): '+esc(imgs[kGen(d)].name):'Dibujo genérico'}</span>
+  <label class="ck"><input type="checkbox" id="f-all" checked> Usarla para todos los calibres de este tipo y polos</label>
+  <div class="row"><label class="up">Cargar imagen<input type="file" id="f-img" accept="image/png,image/jpeg,image/webp,image/svg+xml"></label>${imgFor(d)?'<button id="f-noimg">Quitar imagen</button>':''}</div></div>
+  ${isCirc(d)||d.tipo==='iga'?`<label class="w">Método de instalación${d.tipo==='iga'?' (derivación individual)':''}<select id="f-met"><option value="">Por defecto del proyecto (${esc(metOf({}))})</option>${Object.entries(METS).map(([k,v])=>`<option value="${k}"${d.met===k?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`:''}
+  ${sysTri()&&isCirc(d)&&!tri(d)?`<label>Fase<select id="f-fase"><option value="">Automática (${esc(faseOf(Object.assign({},d,{fase:''}))||faseOf(d))})</option>${FASES.map(f=>`<option${d.fase===f?' selected':''}>${f}</option>`).join('')}</select></label>`:''}
+  ${d.ctype==='C13'?`<label class="w">Esquema ITC-BT-52<select id="f-esq">${Object.entries(VEESQ).map(([k,v])=>`<option value="${k}"${(d.esq||'2')===k?' selected':''}>${esc(k+' · '+v)}</option>`).join('')}</select></label>`:''}
+  <label class="ck w"><input type="checkbox" id="f-exist"${d.exist?' checked':''}> Aparato existente (reforma): no entra en el pedido</label>
+  <label class="ck w"><input type="checkbox" id="f-fila"${d.fila?' checked':''}> Empezar en fila nueva</label>
+  <button class="del" id="f-del">Quitar aparato</button>`;
+  $('form').innerHTML=h;
+}
+function bom(L){
+  const g=new Map();
+  for(const d of st.devs){
+    if(d.exist)continue;
+    const key=[d.tipo,d.polos,d.In,d.curva,d.icn,d.sens,d.clase,d.ref].join('|');
+    const e=g.get(key)||{q:0,desc:`${TIPOS[d.tipo].n} ${resumen(d)}`,ref:d.ref,m:nmods(d)};
+    e.q++;g.set(key,e);
+  }
+  const rows=[{q:1,desc:`Caja de distribución ${st.filas} filas × ${st.mods} módulos`,ref:'',m:''},...g.values()];
+  const mc={};for(const it of allItems())if(isPt(it)&&!it.exist)mc[it.t]=(mc[it.t]||0)+1;
+  for(const [t,q] of Object.entries(mc))rows.push({q,desc:'Mecanismo: '+PS[t].n,ref:'',m:'',mec:1});
+  const cajas=allItems().filter(i=>!i.exist&&['int','conm','cruz','pul','ench','ench25','tv','datos','timbre'].includes(i.t)).length;
+  if(cajas)rows.push({q:cajas,desc:'Caja universal de mecanismo empotrable',ref:'',m:'',mec:1});
+  if(allRooms().length)rows.push({q:allRooms().length,desc:'Caja de registro empotrable (estimado: una por estancia)',ref:'',m:'',mec:1});
+  for(const r of materialLines())rows.push(r);
+  $('bom').innerHTML=`<thead><tr><th>Cant.</th><th>Descripción</th><th>Gama</th><th>Referencia</th><th>Módulos</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="n">${r.u==='m'?nf(r.q)+' m':r.q}</td><td>${esc(r.desc)}</td><td>${r.mec?'—':esc(st.gama)}</td><td class="${r.ref?'':'p'}">${r.ref?esc(r.ref):'Pendiente'}</td><td>${r.m===''?'':r.m*r.q}</td></tr>`).join('')}</tbody>`;
+}
+function render(){
+  const L=layout(),tot=st.filas*st.mods,used=st.devs.reduce((a,d)=>a+nmods(d),0);
+  if(view!=='simbolos')$('stage').innerHTML=view==='planta'?planSvg():view==='unifilar'?unifilar():view==='calculos'?calcView():view==='enlace'?enlView():view==='memoria'?memView():view==='verif'?verView():view==='fv'?fvView():front(L);
+  if(view==='planta')renderPside();
+  for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.v===view);
+  $('stat').innerHTML=`<span><b>${used}</b> de ${tot} módulos ocupados</span><span><b>${L.free.reduce((a,b)=>a+b,0)}</b> libres (${L.free.map((f,i)=>`fila ${i+1}: ${f}`).join(', ')})</span>`+
+    (L.over.length?`<span class="warn">No caben: ${L.over.map(d=>esc(d.cod+' '+d.nom)).join(', ')}. Añade una fila o usa más módulos por fila.</span>`:'');
+  if(view==='planta'){const P=PL(),a=P.rooms.reduce((x,r)=>x+areaOf(r),0);$('stat').innerHTML=`<span><b>${esc(P.nom||'')}</b>${st.plans.length>1?` (${st.pi+1} de ${st.plans.length})`:''}</span><span><b>${P.items.filter(isPt).length}</b> ${P.items.filter(isPt).length===1?'punto':'puntos'}</span>${ptool==='poly'&&pdraw&&pdraw.pts.length?`<span class="pdb"><button data-pd="ok" class="pri"${pdraw.pts.length<3?' disabled':''}>Terminar estancia</button><button data-pd="undo">Quitar punto</button><button data-pd="x">Cancelar</button></span>`:''}<span><b>${P.rooms.length}</b> estancias</span><span><b>${nf(a.toFixed(1))}</b> m²</span>`;}
+  list();form();bom(L);
+  $('inst').value=st.inst;$('inst2').value=st.instalador||'';$('fecha').value=st.fecha||'';
+  $('filas').value=String(st.filas);$('mods').value=String(st.mods);$('gama').value=st.gama;
+  $('undo').disabled=!hist.length;
+  $('margen').value=st.margen??10;
+  $('pname').textContent=st.inst;
+  document.body.dataset.view=view;
+  save();
+}
+
+$('ntipo').innerHTML=Object.entries(TIPOS).map(([k,v])=>`<option value="${k}"${k==='pia'?' selected':''}>${v.n}</option>`).join('');
+const QUICK={C1:{n:'Iluminación'},C2:{n:'Tomas de uso general'},C3:{n:'Cocina y horno'},C4:{n:'Lavadora, lavavajillas y termo'},C5:{n:'Baño y cocina'},C6:{n:'Iluminación adicional'},C7:{n:'Tomas adicionales'},C8:{n:'Calefacción'},C9:{n:'Aire acondicionado'},C10:{n:'Secadora'},C11:{n:'Automatización'},C12:{n:'Circuito adicional',In:16,s:2.5},VE16:{n:'Recarga VE 3,7 kW',ct:'C13',In:16,ve:1},VE32:{n:'Recarga VE 7,4 kW',ct:'C13',In:32,ve:1}};
+$('qtipo').innerHTML=Object.entries(QUICK).map(([k,v])=>`<option value="${k}">${v.ct?'C13':k} · ${v.n}${v.ve?'':` (${(ITC[k].In||v.In)} A)`}</option>`).join('');
+function quickAdd(k){
+  const q=QUICK[k],ct=q.ct||k,In=q.In||ITC[ct].In||16,devs=st.devs;
+  const topN=()=>Math.max(0,...devs.filter(d=>!parentOf(d)&&/^Q\d+$/.test(d.cod)).map(d=>+d.cod.slice(1)));
+  if(q.ve){const d=mk('d'+(++st.n),'Q'+(topN()+1),q.n,'rcbo',{In,ctype:'C13',clase:'A',lon:''});devs.push(d);st.sel=d.id;return;}
+  const sel=cur();let dif=sel&&(sel.tipo==='dif'?sel:parentOf(sel));
+  const kids=g=>devs.filter(d=>isCirc(d)&&parentOf(d)===g);
+  if(!dif||kids(dif).length>=5)dif=[...devs].reverse().find(d=>d.tipo==='dif'&&kids(d).length<5&&!kids(d).some(c=>c.ctype==='C13'));
+  if(!dif){dif=mk('d'+(++st.n),'Q'+(topN()+1),'Diferencial','dif',{In:40,sens:30,clase:'A',fila:false});devs.push(dif);}
+  const ks=kids(dif),n=Math.max(0,...ks.map(d=>+String(d.cod).split('.').pop()||0))+1;
+  const d=mk('d'+(++st.n),dif.cod+'.'+n,q.n,'pia',{In,ctype:ct,curva:'C'});
+  const last=ks.length?devs.indexOf(ks[ks.length-1]):devs.indexOf(dif);devs.splice(last+1,0,d);st.sel=d.id;
+}
+$('qadd').addEventListener('click',()=>commit(()=>quickAdd($('qtipo').value)));
+$('bal').addEventListener('click',()=>{if(!sysTri()){msg('El reparto de fases es para instalaciones trifásicas: pon el IGA en 3P o 4P.');return;}commit(balance);msg('Circuitos repartidos entre L1, L2 y L3 por potencia.');});
+$('margen').addEventListener('change',e=>commit(()=>{st.margen=e.target.value===''?10:Math.max(0,+e.target.value);}));
+$('bcsv').addEventListener('click',()=>{download('Pedido '+fname(st.inst)+'.csv',pedidoCSV(),'text/csv;charset=utf-8');msg('Pedido exportado. Ábrelo con Excel o envíalo a tu almacén.');});
+$('renum').addEventListener('click',()=>{commit(renumber);msg('Circuitos numerados. Los cables toman el número de su circuito (W1.1 para Q1.1).');});
+$('nadd').addEventListener('click',()=>commit(()=>{
+  const id='d'+(++st.n),t=$('ntipo').value,i=st.devs.findIndex(d=>d.id===st.sel);
+  const d=mk(id,'Q?',CORTO[t]?TIPOS[t].n:'Nuevo circuito',t);
+  st.devs.splice(i<0?st.devs.length:i+1,0,d);st.sel=id;
+}));
+$('list').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.s){st.sel=b.dataset.s;render();return;}
+  const i=+(b.dataset.u??b.dataset.d),j=b.dataset.u!==undefined?i-1:i+1;
+  commit(()=>{const a=st.devs;[a[i],a[j]]=[a[j],a[i]];});
+});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;try{localStorage.setItem('cuadro-vista',view)}catch(err){}render();if(view==='simbolos')libInit();});
+$('stage').addEventListener('click',e=>{const g=e.target.closest('g[data-id],tr[data-sel]');if(g){st.sel=g.dataset.id||g.dataset.sel;render();if(matchMedia('(max-width:700px)').matches)setTimeout(()=>$('form').closest('.panel').scrollIntoView({behavior:'smooth',block:'start'}),60);}});
+$('bbom').addEventListener('click',()=>{const on=document.body.classList.toggle('showbom');$('bbom').setAttribute('aria-expanded',on);$('bbom').textContent=on?'Ocultar la lista':'Ver la lista';});
+$('bbar').addEventListener('click',()=>{const on=document.body.classList.toggle('showbar');$('bbar').setAttribute('aria-expanded',on);});
+$('form').addEventListener('change',async e=>{
+  const d=cur();if(!d)return;
+  if(e.target.id==='f-all')return;
+  if(e.target.id==='f-img'){
+    const f=e.target.files[0];if(!f)return;
+    try{
+      const src=await trimImage(f),k=$('f-all').checked?kGen(d):kEx(d);
+      const prev=imgs[k];imgs[k]={src,name:f.name};
+      if(!saveImgs()){if(prev)imgs[k]=prev;else delete imgs[k];alertMsg('No hay espacio para guardar más imágenes en el navegador.');}
+    }catch(err){alertMsg(err.message);}
+    render();return;
+  }const f=e.target.id.slice(2),v=e.target;
+  commit(()=>{
+    if(f==='tipo'){const t=v.value;Object.assign(d,TIPOS[t].def,{tipo:t});}
+    else if(f==='fila')d.fila=v.checked;
+    else if(f==='exist')d.exist=v.checked;
+    else if(f==='cod'){d.cod=v.value;delete d.par;}
+    else if(f==='par'){if(v.value)d.par=v.value;else delete d.par;if(String(d.cod).includes('.')){const k=KPRE[d.tipo];d.cod=k+(Math.max(0,...st.devs.filter(x=>x!==d&&new RegExp('^'+k+'\\d+$').test(x.cod)).map(x=>+x.cod.slice(k.length)))+1);}}
+    else if(['In','icn','sens'].includes(f))d[f]=+v.value;
+    else if(f==='pot'||f==='lon')d[f]=v.value===''?'':+v.value;
+    else d[f]=v.value;
+    if(!TIPOS[d.tipo].polos.includes(d.polos))d.polos=TIPOS[d.tipo].def.polos;
+  });
+});
+function alertMsg(m){const el=$('f-imgst');if(el){el.textContent=m;el.style.color='var(--acc)';}}
+$('form').addEventListener('click',e=>{if(e.target.id==='f-noimg'){const d=cur();delete imgs[kEx(d)];delete imgs[kGen(d)];if(kRef(d))delete imgs[kRef(d)];saveImgs();render();return;}if(e.target.id==='f-del')commit(()=>{const i=st.devs.findIndex(d=>d.id===st.sel);for(const it of allItems())if(it.cir===st.sel)it.cir='';for(const x of st.devs)if(x.par===st.sel)delete x.par;st.devs.splice(i,1);st.sel=(st.devs[i]||st.devs[i-1]||{}).id;});});
+for(const [id,k,num] of [['filas','filas',1],['mods','mods',1],['gama','gama',0]])$(id).addEventListener('change',e=>commit(()=>st[k]=num?+e.target.value:e.target.value));
+for(const [id,k] of [['inst','inst'],['inst2','instalador'],['fecha','fecha']])$(id).addEventListener('change',e=>commit(()=>st[k]=e.target.value));
+$('bulk').addEventListener('change',async e=>{
+  const fs=[...e.target.files],ok=[],no=[];
+  for(const f of fs){
+    const ref=f.name.replace(/\.[^.]+$/,'').trim().toUpperCase();
+    try{imgs['ref|'+ref]={src:await trimImage(f),name:f.name};(st.devs.some(d=>kRef(d)==='ref|'+ref)?ok:no).push(ref);}catch(err){no.push(f.name);}
+  }
+  if(!saveImgs())no.push('(sin espacio en el navegador)');
+  e.target.value='';render();
+  $('bmsg').textContent=`${ok.length} imagen(es) asignadas por referencia`+(no.length?`. Sin aparato con esa referencia: ${no.join(', ')}`:'');
+});
+$('noimgs').addEventListener('click',()=>{imgs={};saveImgs();$('bmsg').textContent='Imágenes quitadas: se usan los dibujos frontales.';render();});
+$('undo').addEventListener('click',()=>{if(!hist.length)return;st=JSON.parse(hist.pop());render();});
+// ---------- proyectos ----------
+const ddlg=$('ddlg');
+function dfill(){$('dfirmas').innerHTML=['firmaCli','firmaIns'].map(k=>st[k]?`<img src="${st[k]}" alt="" style="height:44px;background:#fff;border-radius:6px;margin:4px 8px 0 0">`:'').join('')||'Sin firmas todavía.';for(const i of ddlg.querySelectorAll('[data-k]'))i.value=st[i.dataset.k]||'';$('dlogo').innerHTML=st.logo?`<img src="${st.logo}" alt="Logotipo" style="max-height:48px;max-width:200px;display:block;margin-top:4px">`:'Sale en la portada y en el cajetín.';$('dlogox').disabled=!st.logo;}
+$('bdat').addEventListener('click',()=>{dfill();ddlg.showModal();});
+$('dclose').addEventListener('click',()=>ddlg.close());
+ddlg.addEventListener('close',()=>render());
+ddlg.addEventListener('click',e=>{if(e.target===ddlg)ddlg.close();});
+ddlg.addEventListener('change',e=>{const k=e.target.dataset.k;if(k)commit(()=>{st[k]=e.target.value;});});
+$('dlogox').addEventListener('click',()=>{commit(()=>{st.logo=null;});dfill();});
+$('dlogof').addEventListener('change',e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
+    const sc=Math.min(1,480/Math.max(im.naturalWidth||480,im.naturalHeight||480)),c=document.createElement('canvas');c.width=Math.round((im.naturalWidth||480)*sc);c.height=Math.round((im.naturalHeight||160)*sc);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);commit(()=>{st.logo=c.toDataURL('image/png');});dfill();
+  };im.onerror=()=>msg('No se pudo leer el logotipo.');im.src=r.result;};r.readAsDataURL(f);
+});
+// ---------- firma ----------
+const fdlg=$('fdlg'),fcan=$('fcan'),fctx=fcan.getContext('2d');let fkey='firmaCli',fdraw=false,finked=false;
+function fopen(k){fkey=k;$('fdt').textContent=k==='firmaCli'?'Firma del cliente':'Firma del instalador';fctx.fillStyle='#fff';fctx.fillRect(0,0,fcan.width,fcan.height);finked=false;$('fdel').disabled=!st[k];fdlg.showModal();}
+const fpt=e=>{const r=fcan.getBoundingClientRect();return [(e.clientX-r.left)*fcan.width/r.width,(e.clientY-r.top)*fcan.height/r.height];};
+fcan.addEventListener('pointerdown',e=>{fdraw=true;finked=true;fcan.setPointerCapture(e.pointerId);const [x,y]=fpt(e);fctx.beginPath();fctx.moveTo(x,y);fctx.lineWidth=4;fctx.lineCap='round';fctx.lineJoin='round';fctx.strokeStyle='#111';});
+fcan.addEventListener('pointermove',e=>{if(!fdraw)return;const [x,y]=fpt(e);fctx.lineTo(x,y);fctx.stroke();});
+for(const ev of ['pointerup','pointercancel'])fcan.addEventListener(ev,()=>{fdraw=false;});
+$('fclr').addEventListener('click',()=>{fctx.fillStyle='#fff';fctx.fillRect(0,0,fcan.width,fcan.height);finked=false;});
+$('fclose').addEventListener('click',()=>fdlg.close());
+$('fdel').addEventListener('click',()=>{commit(()=>{delete st[fkey];});fdlg.close();if(ddlg.open)dfill();});
+$('fok').addEventListener('click',()=>{if(!finked){fdlg.close();return;}
+  const c=document.createElement('canvas');c.width=450;c.height=180;c.getContext('2d').drawImage(fcan,0,0,450,180);
+  commit(()=>{st[fkey]=c.toDataURL('image/png');if(fkey==='firmaCli')st.firmaFecha=hoy();});fdlg.close();if(ddlg.open)dfill();});
+$('bfcli').addEventListener('click',()=>fopen('firmaCli'));
+$('bfins').addEventListener('click',()=>fopen('firmaIns'));
+const pdlg=$('pdlg');
+function openProject(id){save();const d=ls.get(PK(id));if(!valid(d))return;idx.cur=id;st=clean(d);hist=[];ls.set(IDX,idx);render();}
+function newProject(data,keep){if(EMBED&&!keep){if(embOpened&&st.devs.length>1&&!confirm('¿Sustituir la instalación eléctrica de esta obra por la plantilla elegida?'))return;data=fillHost(data,true);}save();const id=uid();st=clean(data);idx.list.unshift({id,nombre:st.inst,mod:Date.now()});idx.cur=id;hist=[];ls.set(PK(id),st);render();if(EMBED&&embOpened)save();}
+const TK='cuadros-app-plantillas';
+var hostTpls=[];
+const tpls=()=>{if(EMBED)return hostTpls;const t=ls.get(TK);return Array.isArray(t)?t:[];};
+function setTpls(t){if(EMBED){hostTpls=t;if(hostOrigin)try{window.parent.postMessage({tipo:'cuadros:plantillas',plantillas:t},hostOrigin);}catch(e){}return true;}return ls.set(TK,t);}
+function tlist(){const t=tpls();$('tlist').innerHTML=t.length?t.map(p=>`<li><span class="pn"><b>${esc(p.nombre)}</b><span>${p.n} aparatos</span></span><button data-tn="${esc(p.id)}">Nuevo proyecto</button><button data-tx="${esc(p.id)}" class="del">Borrar</button></li>`).join(''):'<li><span class="pn"><span>Guarda aquí tus cuadros tipo (piso estándar, chalet con aerotermia…) para empezar cada obra desde ellos.</span></span></li>';}
+function fromTpl(p){const d=JSON.parse(JSON.stringify(p));for(const k of ['titular','nif','empl','refcat','obs','firmaCli','firmaIns','cliNom'])delete d[k];d.ver={};d.fecha=hoy();d.rev='0';return d;}
+function plist(){tlist();
+  const fmt=t=>new Date(t).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'});
+  $('plist').innerHTML=[...idx.list].sort((a,b)=>b.mod-a.mod).map(p=>`<li class="${p.id===idx.cur?'on':''}"><span class="pn"><b>${esc(p.nombre)}</b><span>${p.id===idx.cur?'Abierto · ':''}Modificado ${esc(fmt(p.mod))}</span></span>${p.id===idx.cur?'':`<button data-o="${esc(p.id)}">Abrir</button>`}<button data-c="${esc(p.id)}">Duplicar</button>${idx.list.length>1?`<button data-x="${esc(p.id)}">Borrar</button>`:''}</li>`).join('');
+}
+$('bproj').addEventListener('click',()=>{save();plist();pdlg.showModal();});
+$('pclose').addEventListener('click',()=>pdlg.close());
+pdlg.addEventListener('click',e=>{
+  if(e.target===pdlg){pdlg.close();return;}
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.t){newProject(PLANT[b.dataset.t]());pdlg.close();return;}
+  if(b.dataset.o){openProject(b.dataset.o);pdlg.close();return;}
+  if(b.id==='tsave'){save();const t=tpls(),nm=st.inst;t.unshift({id:uid(),nombre:nm,n:st.devs.length,proyecto:JSON.parse(JSON.stringify(st))});if(!setTpls(t))msg('No hay espacio para guardar la plantilla.');else msg('Plantilla guardada: '+nm);tlist();return;}
+  if(b.dataset.tn){const p=tpls().find(x=>x.id===b.dataset.tn);if(p){newProject(fromTpl(p.proyecto));pdlg.close();}return;}
+  if(b.dataset.tx){if(b.textContent!=='Confirmar'){b.textContent='Confirmar';return;}setTpls(tpls().filter(x=>x.id!==b.dataset.tx));tlist();return;}
+  if(b.dataset.c){save();const d=ls.get(PK(b.dataset.c));if(valid(d)){d.inst=d.inst+' (copia)';newProject(d);plist();}return;}
+  if(b.dataset.x){
+    if(b.textContent!=='Confirmar'){b.textContent='Confirmar';b.style.color='var(--acc)';return;}
+    const id=b.dataset.x;idx.list=idx.list.filter(p=>p.id!==id);ls.del(PK(id));ls.set(IDX,idx);plist();
+  }
+});
+const fname=t=>String(t||'proyecto').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'proyecto';
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},800);}
+function saveFile(){
+  const used={};for(const d of st.devs)for(const k of [kRef(d),kEx(d),kGen(d)])if(k&&imgs[k])used[k]=imgs[k];
+  download(fname(st.inst)+'.cuadro.json',JSON.stringify({formato:'cuadros-app',version:1,guardado:new Date().toISOString(),proyecto:st,imagenes:used}),'application/json');
+  msg('Proyecto guardado como archivo: '+fname(st.inst)+'.cuadro.json');
+}
+$('bsave').addEventListener('click',saveFile);
+$('bopen').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const o=JSON.parse(await f.text()),p=o.proyecto||o;
+    if(!valid(p))throw new Error('x');
+    Object.assign(imgs,o.imagenes||{});saveImgs();newProject(p);msg('Proyecto abierto: '+st.inst);
+  }catch(err){msg('Ese archivo no es un proyecto válido.');}
+});
+// ---------- impresión ----------
+function planScale(P){
+  P=P||PL();const wm=(P.w*PSC+2*PM)/PSC,hm=(P.h*PSC+2*PM)/PSC,AW=200,AH=146;
+  for(const k of [20,25,50,75,100,125,150,200,250,300,400,500])if(wm*1000/k<=AW&&hm*1000/k<=AH)return {k,w:wm*1000/k,h:hm*1000/k};
+  return {k:0,w:AW,h:AH};
+}
+function printSheets(){
+  const keep=st.sel;st.sel=null;const fr=front(layout()),uf=unifilar();st.sel=keep;
+  const bt=document.createElement('table');bt.innerHTML=$('bom').innerHTML;const head=bt.querySelector('thead')?bt.querySelector('thead').outerHTML:'',brows=[...bt.querySelectorAll('tbody tr')].map(r=>r.outerHTML),BPP=15,bparts=[];
+  for(let i=0;i<Math.max(1,brows.length);i+=BPP)bparts.push(brows.slice(i,i+BPP).join(''));
+  const sh=[{t:'Portada'}];
+  const fls=st.plans.filter(P=>P.rooms.length||P.items.length);
+  for(const P of fls)sh.push({t:'Plano de planta'+(st.plans.length>1||P.nom!=='Planta baja'?' · '+(P.nom||''):'')+' · Electrificación',k:'plan',P});
+  sh.splice(1,0,{t:'Memoria técnica de diseño (1/2)',k:'m1'},{t:'Memoria técnica de diseño (2/2)',k:'m2'});
+  sh.push({t:'Cuadro general de mando y protección · Vista frontal',k:'fr'},{t:'Esquema unifilar',k:'uf'},{t:'Instalación de enlace y puesta a tierra',k:'enl'},{t:'Cálculos y comprobaciones REBT',k:'calc'},...(FV().on?[{t:'Autoconsumo fotovoltaico',k:'fv'}]:[]),{t:'Protocolo de verificaciones',k:'ver'},{t:'Etiquetas del cuadro (escala 1:1)',k:'lbl'},{t:'Documentación para el cliente',k:'cli'},...bparts.map((r,j)=>({t:'Lista de materiales'+(bparts.length>1?` (${j+1}/${bparts.length})`:''),k:'bom',r})));
+  const N=sh.length,v=x=>esc(x||'')||'&nbsp;';
+  const caj=(i,esc_)=>`<table class="caj"><colgroup><col style="width:17%"><col style="width:31%"><col style="width:20%"><col style="width:10%"><col style="width:12%"><col style="width:10%"></colgroup>
+   <tr><td rowspan="3" class="lgc">${st.logo?`<img src="${st.logo}" alt="">`:''}<div><b>${v(st.empresa)}</b></div>${st.nreg?`<div>Nº reg. ${esc(st.nreg)}</div>`:''}</td>
+   <td><small>Proyecto</small><b>${v(st.inst)}</b></td><td><small>Titular</small><b>${v(st.titular)}</b></td><td><small>Fecha</small><b>${v(st.fecha)}</b></td><td><small>Dibujado</small><b>${v(st.autor)}</b></td><td rowspan="3" class="hj"><small>Hoja</small><b>${i+1}</b><div>de ${N}</div></td></tr>
+   <tr><td rowspan="2" class="tt"><small>Plano</small><b>${esc(sh[i].t)}</b></td><td><small>Emplazamiento</small><b>${v(st.empl)}</b></td><td><small>Revisión</small><b>${v(st.rev||'0')}</b></td><td><small>Escala</small><b>${esc_||'Sin escala'}</b></td></tr>
+   <tr><td colspan="2"><small>Instalador autorizado</small><b>${v(st.instalador)}</b></td><td class="fi"><small>Firma</small>${st.firmaIns?`<img src="${st.firmaIns}" alt="">`:''}</td></tr></table>`;
+  const out=[];
+  out.push(`<section class="sheet"><div class="cov"><div>${st.logo?`<img class="lg" src="${st.logo}" alt="">`:''}<p class="sub">Instalación eléctrica de baja tensión</p><h1>${esc(st.inst)}</h1>
+   <dl>${[['Titular',st.titular],['Uso',st.uso||'Vivienda'],['Emplazamiento',st.empl],['Empresa instaladora',st.empresa],['Nº de registro',st.nreg],['Instalador autorizado',st.instalador],['Fecha',st.fecha],['Revisión',st.rev||'0']].filter(r=>r[1]).map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>
+   ${st.firmaCli||st.firmaIns?`<div style="display:flex;gap:10mm;margin-top:6mm">${st.firmaIns?`<div style="font-size:8.5pt"><div>El instalador</div><img src="${st.firmaIns}" alt="" style="height:16mm;display:block"><div>${esc(st.instalador||'')}</div></div>`:''}${st.firmaCli?`<div style="font-size:8.5pt"><div>Conforme, el cliente</div><img src="${st.firmaCli}" alt="" style="height:16mm;display:block"><div>${esc(st.cliNom||st.titular||'')}${st.firmaFecha?' · '+esc(st.firmaFecha):''}</div></div>`:''}</div>`:''}
+   <p style="margin-top:8mm;font-size:9pt;color:#333">Normativa de referencia: Reglamento Electrotécnico para Baja Tensión (RD 842/2002) e instrucciones ITC-BT-10, 17, 19, 23, 25 y 26.</p></div>
+   <div><p class="ph">Índice de planos</p><table class="idx"><tr><th>Nº</th><th>Título</th><th>Escala</th></tr>${sh.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.t)}</td><td>${x.k==='plan'&&planScale(x.P).k?'1:'+planScale(x.P).k:'—'}</td></tr>`).join('')}</table></div></div>${caj(0)}</section>`);
+  sh.forEach((x,i)=>{
+    if(x.k==='plan'){
+      const P=x.P,S=planScale(P),svg=planSvg(true,P).replace('<svg ',`<svg style="width:${S.w.toFixed(1)}mm;height:${S.h.toFixed(1)}mm" `);
+      const used=[...new Set(P.items.map(it=>it.t))].filter(t=>PS[t]&&!PS[t].arq);
+      const leg=`<div class="pleg"><b>Leyenda</b><div class="g2">${used.map(t=>`<div><svg viewBox="-14 -14 28 28" class="pl">${PS[t].g}</svg>${esc(PS[t].n)}</div>`).join('')}</div><b>Circuitos</b>${planLegendRows(P).filter(r=>r.n).map(r=>`<div><i style="background:${r.col}"></i>${r.d?esc(r.d.cod+' '+r.d.nom):'Sin circuito'} · ${r.n} ptos.</div>`).join('')}${S.k?`<b>Escala gráfica</b><svg viewBox="-2 0 ${5000/S.k*4+4} 26" style="width:${5000/S.k+1}mm;height:6.5mm;overflow:visible"><rect x="0" y="1" width="${5000/S.k*2}" height="6" fill="#000"/><rect x="${5000/S.k*2}" y="1" width="${5000/S.k*2}" height="6" fill="none" stroke="#000"/><text x="0" y="22" font-size="11" font-family="sans-serif">0</text><text x="${5000/S.k*4}" y="22" font-size="11" text-anchor="end" font-family="sans-serif">5 m</text></svg>`:''}</div>`;
+      out.push(`<section class="sheet"><div class="sbody"><div class="psv">${svg}</div>${leg}</div>${caj(i,S.k?'1:'+S.k:'')}</section>`);
+    }
+    else if(x.k==='fr')out.push(`<section class="sheet"><div class="sbody"><div class="sv">${fr}</div></div>${caj(i)}</section>`);
+    else if(x.k==='uf')out.push(`<section class="sheet"><div class="sbody"><div class="sv">${uf}</div></div>${caj(i)}</section>`);
+    else if(x.k==='m1'||x.k==='m2'){const mp=memParts(true);out.push(`<section class="sheet"><div class="sbody" style="display:block"><div class="mem${x.k==='m1'?'':' one'}">${mp[x.k==='m1'?0:1]}</div></div>${caj(i)}</section>`);}
+    else if(x.k==='fv')out.push(`<section class="sheet"><div class="sbody" style="display:block">${fvView(true)}</div>${caj(i)}</section>`);
+    else if(x.k==='ver')out.push(`<section class="sheet"><div class="sbody" style="display:block">${verView(true)}</div>${caj(i)}</section>`);
+    else if(x.k==='enl')out.push(`<section class="sheet"><div class="sbody" style="display:block">${enlView(true)}</div>${caj(i)}</section>`);
+    else if(x.k==='cli')out.push(`<section class="sheet"><div class="sbody" style="display:block">${clientHTML()}</div>${caj(i)}</section>`);
+    else if(x.k==='lbl')out.push(`<section class="sheet"><div class="sbody" style="display:block">${labelsHTML()}</div>${caj(i,'1:1')}</section>`);
+    else if(x.k==='calc')out.push(`<section class="sheet"><div class="sbody" style="display:block">${calcView()}</div>${caj(i)}</section>`);
+    else if(x.k==='bom')out.push(`<section class="sheet"><div class="sbody" style="display:block"><p class="ph">${esc(x.t)}</p><table class="pt">${head}<tbody>${x.r}</tbody></table></div>${caj(i)}</section>`);
+  });
+  $('print').innerHTML=out.join('');
+}
+window.addEventListener('beforeprint',printSheets);
+$('bprint').addEventListener('click',()=>{printSheets();window.print();});
+// ---------- eventos de verificaciones ----------
+$('stage').addEventListener('change',e=>{
+  const t=e.target,k=t.dataset&&t.dataset.v2;if(!k||view!=='verif')return;
+  commit(()=>{const V=VER(),p=k.split('.');let o=V;if(p.length===3){o=V[p[0]][p[1]]||(V[p[0]][p[1]]={});}
+    const key=p[p.length-1],val=t.tagName==='SELECT'?(t.value===''?null:t.value==='1'):t.type==='number'?(t.value===''?'':+t.value):t.value;o[key]=val;});
+});
+// ---------- eventos de fotovoltaica ----------
+$('stage').addEventListener('change',e=>{
+  const t=e.target,k=t.dataset&&t.dataset.f;if(!k||view!=='fv')return;
+  commit(()=>{const F=FV();setPath(F,k,t.type==='checkbox'?t.checked:t.type==='number'?(t.value===''?0:+t.value):t.value);});
+});
+$('stage').addEventListener('click',e=>{
+  if(view!=='fv')return;const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.fon)commit(()=>{FV().on=b.dataset.fon==='1';});
+  if(b.dataset.fadd){const c=fvCalc(),F=FV();commit(()=>{
+    const old=st.devs.filter(d=>d.fv);if(old.length)st.devs=st.devs.filter(d=>!d.fv);
+    const top=Math.max(0,...st.devs.filter(d=>!parentOf(d)&&/^Q\d+$/.test(d.cod)).map(d=>+d.cod.slice(1)))+1;
+    const g=mk('d'+(++st.n),'Q'+top,'Diferencial FV','dif',{polos:c.tr?'4P':'2P',In:c.In<=25?25:c.In<=40?40:63,sens:30,clase:'A',fv:true});
+    const p=mk('d'+(++st.n),'Q'+top+'.1','Fotovoltaica','pia',{polos:c.tr?'4P':'1P+N',In:c.In,curva:'C',pot:(+F.kw||0)*1000,lon:+F.lac||0,fv:true});
+    st.devs.push(g,p);st.sel=p.id;});msg('Protecciones de la fotovoltaica añadidas al cuadro.');}
+});
+// ---------- eventos de la memoria ----------
+$('stage').addEventListener('click',e=>{
+  if(view!=='memoria')return;
+  if(e.target.id==='mdat'){dfill();ddlg.showModal();}
+  if(e.target.id==='mcie'){const t=cieText();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>msg('Datos para el certificado copiados.'),()=>{const r=document.createRange();r.selectNodeContents(document.querySelector('.mem pre'));getSelection().removeAllRanges();getSelection().addRange(r);msg('Selecciona y copia el texto de abajo.');});}
+});
+$('stage').addEventListener('change',e=>{if(view==='memoria'&&e.target.id==='mobs')commit(()=>{st.obs=e.target.value;});});
+// ---------- eventos de enlace y tierra ----------
+function setPath(o,path,v){const k=path.split('.');let x=o;for(let i=0;i<k.length-1;i++)x=x[k[i]];x[k[k.length-1]]=v;}
+$('stage').addEventListener('change',e=>{
+  const t=e.target,k=t.dataset&&t.dataset.e;if(!k||view!=='enlace')return;
+  commit(()=>{ENL();if(k==='met'){st.met=t.value;return;}if(k.startsWith('cab.')){st.cab=CAB();setPath(st,k,t.value);return;}
+    setPath(st.enl,k,t.type==='checkbox'?t.checked:t.type==='number'?(t.value===''?'':+t.value):t.value);});
+});
+$('stage').addEventListener('click',e=>{
+  if(view!=='enlace')return;const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.add)commit(()=>{const P=ENL().prev,a=b.dataset.add;
+    if(a==='viv'&&!P.viv.length)P.viv.push({n:1,g:elevadaOf()?'elevada':'basica',W:''});
+    else P[a].push(a==='viv'?{n:1,g:'basica',W:''}:a==='sg'?{nom:'Alumbrado de escalera',W:1000}:a==='loc'?{nom:'Local',m2:50}:{m2:200,vent:'nat'});});
+  if(b.dataset.del)commit(()=>{ENL().prev[b.dataset.del].splice(+b.dataset.i,1);});
+});
+// ---------- eventos del plano ----------
+$('stage').addEventListener('pointerdown',e=>{
+  if(view!=='planta'||!$('plsvg')||e.button>0)return;
+  const p=toPlan(e),P=PL();
+  if(ptool==='room'){const q=snapPt(p);pdrag={k:'new',x0:q[0],y0:q[1],x1:q[0],y1:q[1]};}
+  else if(ptool==='poly'){
+    if(!pdraw)pdraw={pts:[]};psel=null;
+    const q0=pdraw.pts,f=q0[0];
+    const tap=pdraw.tap,now=Date.now();pdraw.tap={t:now,x:e.clientX,y:e.clientY};
+    if(q0.length>=3&&(Math.hypot(p.x-f[0],p.y-f[1])<.3||tap&&now-tap.t<400&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<12)){polyClose();e.preventDefault();return;}
+    let q=snapPt(p);if(porto&&q0.length)q=ortho(q0[q0.length-1],q);
+    const l=q0[q0.length-1];if(!l||Math.hypot(q[0]-l[0],q[1]-l[1])>.01)q0.push(q);
+    pdraw.cur=null;render();e.preventDefault();return;
+  }
+  else if(ptool!=='sel'){
+    const arq=PS[ptool].arq,w=arq&&snapWall(p);
+    commit(()=>{const it={id:'p'+(P.n++),t:ptool,x:w?w.x:r2(snap(p.x,.05)),y:w?w.y:r2(snap(p.y,.05)),r:w?w.r:0,cir:ptool==='cuadro'||arq?'':pcir};if(arq)it.w=ptool==='puerta'?.8:1.2;P.items.push(it);psel={k:'i',id:it.id};});e.preventDefault();return;}
+  else{
+    const gv=e.target.closest('[data-pv]'),ge=e.target.closest('[data-pe]'),gi=e.target.closest('[data-pi]'),gr=e.target.closest('[data-pr]'),h=JSON.stringify(st);
+    if(gv){const r=P.rooms.find(x=>x.id===gv.dataset.r);pvsel=+gv.dataset.pv;pdrag={k:'v',o:r,i:pvsel,h,moved:false};}
+    else if(ge){const r=P.rooms.find(x=>x.id===ge.dataset.r),i=+ge.dataset.pe,a=r.pts[i],b=r.pts[(i+1)%r.pts.length];r.pts.splice(i+1,0,[r2((a[0]+b[0])/2),r2((a[1]+b[1])/2)]);pvsel=i+1;pdrag={k:'v',o:r,i:i+1,h,moved:true};}
+    else if(gi){psel={k:'i',id:gi.dataset.pi};pvsel=null;const it=P.items.find(i=>i.id===psel.id);pdrag={k:'i',o:it,dx:p.x-it.x,dy:p.y-it.y,h,moved:false};}
+    else if(gr){psel={k:'r',id:gr.dataset.pr};pvsel=null;const r=P.rooms.find(i=>i.id===psel.id);pdrag={k:'r',o:r,x0:p.x,y0:p.y,orig:r.pts.map(q=>q.slice()),h,moved:false};}
+    else{psel=null;pvsel=null;}
+    render();
+  }
+  try{$('stage').setPointerCapture(e.pointerId)}catch(err){}
+  e.preventDefault();
+});
+$('stage').addEventListener('pointermove',e=>{
+  if(view!=='planta'||!$('plsvg'))return;
+  if(!pdrag&&ptool==='poly'&&pdraw&&pdraw.pts.length&&e.pointerType==='mouse'){const p=toPlan(e),q0=pdraw.pts;let q=snapPt(p);if(porto)q=ortho(q0[q0.length-1],q);pdraw.cur=q;$('stage').innerHTML=planSvg();return;}
+  if(!pdrag)return;const p=toPlan(e);
+  if(pdrag.k==='new'){const q=snapPt(p);pdrag.x1=q[0];pdrag.y1=q[1];}
+  else if(pdrag.k==='v'){const q=snapPt(p,pdrag.o,pdrag.i),o=pdrag.o.pts[pdrag.i];if(q[0]!==o[0]||q[1]!==o[1]){pdrag.o.pts[pdrag.i]=q;pdrag.moved=true;}}
+  else if(pdrag.k==='r'){const dx=snap(p.x-pdrag.x0,pgrid),dy=snap(p.y-pdrag.y0,pgrid),mx=Math.min(...pdrag.orig.map(q=>q[0])),my=Math.min(...pdrag.orig.map(q=>q[1])),ddx=Math.max(-mx,dx),ddy=Math.max(-my,dy);pdrag.o.pts=pdrag.orig.map(q=>[r2(q[0]+ddx),r2(q[1]+ddy)]);if(ddx||ddy)pdrag.moved=true;}
+  else{const o=pdrag.o,nx=p.x-pdrag.dx,ny=p.y-pdrag.dy,w=PS[o.t]&&PS[o.t].arq&&snapWall({x:nx,y:ny});
+    if(w){o.x=w.x;o.y=w.y;if(Math.abs(((o.r-w.r)%180+180)%180)>1)o.r=w.r;}else{o.x=r2(Math.max(0,snap(nx,.05)));o.y=r2(Math.max(0,snap(ny,.05)));}pdrag.moved=true;}
+  $('stage').innerHTML=planSvg();
+});
+const endDrag=()=>{
+  if(!pdrag)return;const d=pdrag;pdrag=null;
+  if(d.k==='new'){const x=Math.min(d.x0,d.x1),y=Math.min(d.y0,d.y1),w=Math.abs(d.x1-d.x0),h=Math.abs(d.y1-d.y0);
+    if(w>=.5&&h>=.5)commit(()=>{const P=PL(),r={id:'r'+(P.n++),nom:'Estancia '+(P.rooms.length+1),pts:[[r2(x),r2(y)],[r2(x+w),r2(y)],[r2(x+w),r2(y+h)],[r2(x),r2(y+h)]]};P.rooms.push(r);psel={k:'r',id:r.id};pvsel=null;});else render();}
+  else{
+    if(d.k==='v'){const p=d.o.pts;for(let i=p.length-1;i>=0&&p.length>3;i--){const n=p[(i+1)%p.length];if(i!==(i+1)%p.length&&Math.abs(p[i][0]-n[0])<.005&&Math.abs(p[i][1]-n[1])<.005){p.splice(i,1);pvsel=null;}}}
+    if(d.moved){hist.push(d.h);if(hist.length>60)hist.shift();}render();}
+};
+$('stage').addEventListener('pointerup',endDrag);
+$('stage').addEventListener('pointercancel',endDrag);
+$('ptools').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ptool=b.dataset.k;if(ptool!=='poly')pdraw=null;render();});
+$('pcir').addEventListener('change',e=>{pcir=e.target.value;});
+$('pgrid').addEventListener('change',e=>{pgrid=+e.target.value||.1;render();});
+$('porto').addEventListener('change',e=>{porto=e.target.checked;});
+$('pcot').addEventListener('change',e=>commit(()=>{st.cotas=e.target.checked;}));
+$('pform').addEventListener('change',e=>{
+  const t=e.target,P=PL();
+  if(t.id==='pi-cir'){const it=P.items.find(i=>i.id===psel.id);commit(()=>{it.cir=t.value;});}
+  else if(t.id==='pi-ex'){const it=P.items.find(i=>i.id===psel.id);commit(()=>{it.exist=t.checked;});}
+  else if(t.id==='pi-w'){const it=P.items.find(i=>i.id===psel.id),v=+t.value;if(v>0)commit(()=>{it.w=Math.min(5,Math.max(.4,v));});}
+  else if(t.id==='pr-nom'){const r=P.rooms.find(i=>i.id===psel.id);commit(()=>{r.nom=t.value;});}
+  else if(t.id==='pv-x'||t.id==='pv-y'){const r=P.rooms.find(i=>i.id===psel.id),v=+t.value;if(t.value!==''&&!isNaN(v)&&r.pts[pvsel])commit(()=>{r.pts[pvsel][t.id==='pv-x'?0:1]=r2(Math.max(0,v));});}
+});
+$('pform').addEventListener('click',e=>{const id=e.target.id;
+  if(id==='pi-rot')planRot();else if(id==='pi-del')planDel();else if(id==='pr-del')planDel(true);else if(id==='pv-del')planDel();
+  else if(id==='pi-flip'){const it=PL().items.find(i=>i.id===psel.id);commit(()=>{it.f=!it.f;});}
+  else if(id==='pd-ok')polyClose();
+  else if(id==='pd-undo'){if(pdraw){pdraw.pts.pop();if(!pdraw.pts.length)pdraw=null;}render();}
+  else if(id==='pd-x'){pdraw=null;render();}
+});
+$('stat').addEventListener('click',e=>{const b=e.target.closest('[data-pd]');if(!b)return;const k=b.dataset.pd;if(k==='ok')polyClose();else if(k==='undo'){if(pdraw){pdraw.pts.pop();if(!pdraw.pts.length)pdraw=null;}render();}else{pdraw=null;render();}});
+// plantas
+$('pfls').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const f=b.dataset.fi;psel=null;pvsel=null;pdraw=null;
+  if(f==='new')commit(()=>{const c=PL();st.plans.push({nom:'Planta '+(st.plans.length+1),w:c.w,h:c.h,rooms:[],items:[],bg:null,bgOp:.35,bgW:c.w,n:1});st.pi=st.plans.length-1;});
+  else{st.pi=+f;render();}});
+$('pfn').addEventListener('change',e=>commit(()=>{PL().nom=e.target.value.trim()||'Planta '+(st.pi+1);}));
+$('pfdup').addEventListener('click',()=>commit(()=>{const c=PL(),n=JSON.parse(JSON.stringify(c));n.nom=(c.nom||'Planta')+' (copia)';n.items=n.items.filter(i=>PS[i.t]&&PS[i.t].arq);n.bg=null;st.plans.splice(st.pi+1,0,n);st.pi++;psel=null;pvsel=null;}));
+$('pfdel').addEventListener('click',()=>{if(st.plans.length<2)return;const c=PL();if(!confirm(`¿Borrar la planta «${c.nom}» con todo lo que tiene dibujado?`))return;commit(()=>{st.plans.splice(st.pi,1);st.pi=Math.max(0,st.pi-1);psel=null;pvsel=null;});});
+for(const [id,dl] of [['pfup',-1],['pfdn',1]])$(id).addEventListener('click',()=>{const j=st.pi+dl;if(j<0||j>=st.plans.length)return;commit(()=>{const t=st.plans[j];st.plans[j]=st.plans[st.pi];st.plans[st.pi]=t;st.pi=j;});});
+for(const [id,k,min] of [['pw','w',2],['ph','h',2],['pbgw','bgW',1],['pbgo','bgOp',.05]])$(id).addEventListener('change',e=>{const v=+e.target.value;if(!isNaN(v)&&e.target.value!=='')commit(()=>{PL()[k]=Math.max(min,k==='bgOp'?Math.min(1,v):Math.min(60,v));});});
+$('pbgx').addEventListener('click',()=>commit(()=>{PL().bg=null;}));
+$('pbg').addEventListener('change',e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
+    const sc=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*sc);c.height=Math.round(im.naturalHeight*sc);
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+    commit(()=>{const P=PL();P.bg=c.toDataURL('image/jpeg',.82);P.bgW=P.w;});
+  };im.onerror=()=>msg('No se pudo leer la imagen.');im.src=r.result;};r.readAsDataURL(f);
+});
+document.addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase(),typing=/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
+  if(view==='planta'&&!typing&&!e.ctrlKey&&!e.metaKey){
+    if(pdraw&&k==='enter'){e.preventDefault();polyClose();return;}
+    if(pdraw&&k==='backspace'){e.preventDefault();pdraw.pts.pop();if(!pdraw.pts.length)pdraw=null;render();return;}
+    if(k==='delete'||k==='backspace'){if(psel){e.preventDefault();planDel();}return;}
+    if(k==='r'){planRot();return;}
+    if(k==='escape'){if(pdraw)pdraw=null;else{ptool='sel';psel=null;pvsel=null;}render();return;}
+  }
+  if((e.ctrlKey||e.metaKey)&&k==='s'){e.preventDefault();saveFile();}
+  else if((e.ctrlKey||e.metaKey)&&k==='z'&&!typing){e.preventDefault();$('undo').click();}
+  else if(k==='p'&&(e.ctrlKey||e.metaKey)){printSheets();}
+});
+
+// ---------- biblioteca de símbolos ----------
+let libDone=false;
+function libInit(){
+if(libDone)return;libDone=true;
+const L=d=>`<path d="${d}"/>`;
+const D=d=>`<path class="d" d="${d}"/>`;
+const R=(x,y,w,h,k='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}"${k?` class="${k}"`:''}/>`;
+const C=(x,y,r,k='')=>`<circle cx="${x}" cy="${y}" r="${r}"${k?` class="${k}"`:''}/>`;
+const T=(x,y,s,z=14)=>`<text x="${x}" y="${y}" font-size="${z}">${s}</text>`;
+const no=x=>`M${x} 0V20M${x} 60V40L${x-11} 18`;
+const nc=x=>`M${x} 0V20H${x+9}M${x} 60V40L${x+11} 16`;
+const br=x=>no(x)+`M${x-4} 16L${x+4} 24M${x+4} 16L${x-4} 24`;
+const km=x=>no(x)+`M${x-4} 20A4 4 0 0 0 ${x+4} 20`;
+const ds=x=>no(x)+`M${x-5} 20H${x+5}`;
+const th=x=>`M${x} 0V20H${x+8}V40H${x}V60`;
+const X3=[20,50,80];
+const P3=[['1',20,0,'t'],['3',50,0,'t'],['5',80,0,'t'],['2',20,60,'b'],['4',50,60,'b'],['6',80,60,'b']];
+const P2=(a,b,x=20,h=60)=>[[a,x,0,'t'],[b,x,h,'b']];
+
+const S=[
+ // Contactos
+ {id:'contacto-na',n:'Contacto NA',c:'Contactos',t:'-K',w:40,h:60,p:P2('13','14'),g:L(no(20))},
+ {id:'contacto-nc',n:'Contacto NC',c:'Contactos',t:'-K',w:40,h:60,p:P2('21','22'),g:L(nc(20))},
+ {id:'contacto-conmutado',n:'Contacto conmutado',c:'Contactos',t:'-K',w:40,h:60,p:[['14',10,0,'t'],['12',30,0,'t'],['11',20,60,'b']],g:L('M10 0V20M30 0V20H27M20 60V40L31 16')},
+ {id:'na-temp-conexion',n:'NA temporizado a la conexión',c:'Contactos',t:'-K',w:50,h:60,p:P2('67','68',30),g:L(no(30)+'M24 27H12M24 31H12M12 23A6 6 0 0 0 12 35')},
+ {id:'na-temp-desconexion',n:'NA temporizado a la desconexión',c:'Contactos',t:'-K',w:50,h:60,p:P2('67','68',30),g:L(no(30)+'M24 27H8M24 31H8M8 23A6 6 0 0 1 8 35')},
+ // Mando
+ {id:'pulsador-na',n:'Pulsador NA',c:'Mando',t:'-S',w:50,h:60,p:P2('13','14',30),g:L(no(30)+'M4 22H8V36H4')+D('M24 29H8')},
+ {id:'pulsador-nc',n:'Pulsador NC',c:'Mando',t:'-S',w:50,h:60,p:P2('11','12',30),g:L(nc(30)+'M4 21H8V35H4')+D('M35 28H8')},
+ {id:'seta-emergencia',n:'Seta de emergencia',c:'Mando',t:'-S',w:50,h:60,p:P2('11','12',30),g:L(nc(30)+'M12 20A8 8 0 0 0 12 36Z')+D('M35 28H12')},
+ {id:'selector',n:'Selector de 2 posiciones',c:'Mando',t:'-S',w:50,h:60,p:P2('13','14',30),g:L(no(30)+'M14 22H10V36H6')+D('M24 29H10')},
+ {id:'final-carrera-na',n:'Final de carrera NA',c:'Mando',t:'-B',w:50,h:60,p:P2('13','14',30),g:L(no(30)+'M25 29L15 23V35Z')},
+ {id:'final-carrera-nc',n:'Final de carrera NC',c:'Mando',t:'-B',w:50,h:60,p:P2('11','12',30),g:L(nc(30)+'M35 28L25 22V34Z')},
+ // Bobinas
+ {id:'bobina',n:'Bobina de contactor o relé',c:'Bobinas',t:'-K',w:40,h:50,p:P2('A1','A2',20,50),g:L('M20 0V17M20 33V50')+R(5,17,30,16)},
+ {id:'bobina-ton',n:'Bobina temporizada a la conexión',c:'Bobinas',t:'-K',w:50,h:50,p:P2('A1','A2',30,50),g:L('M30 0V17M30 33V50M3 17L15 33M15 17L3 33')+R(15,17,30,16)+R(3,17,12,16)},
+ {id:'bobina-tof',n:'Bobina temporizada a la desconexión',c:'Bobinas',t:'-K',w:50,h:50,p:P2('A1','A2',30,50),g:L('M30 0V17M30 33V50')+R(15,17,30,16)+R(3,17,12,16,'f')},
+ // Protección
+ {id:'fusible',n:'Fusible',c:'Protección',t:'-F',w:40,h:60,p:P2('1','2'),g:L('M20 0V60')+R(14,15,12,30)},
+ {id:'magnetotermico-1p',n:'Magnetotérmico 1P',c:'Protección',t:'-F',w:40,h:60,p:P2('1','2'),g:L(br(20))},
+ {id:'magnetotermico-3p',n:'Magnetotérmico 3P',c:'Protección',t:'-F',w:100,h:60,p:P3,g:L(X3.map(br).join(''))+D('M14 29H75')},
+ {id:'diferencial-2p',n:'Interruptor diferencial 2P',c:'Protección',t:'-F',w:110,h:60,p:[['1',20,0,'t'],['N',50,0,'t'],['2',20,60,'b'],['N',50,60,'b']],g:L(no(20)+no(50))+D('M14 29H72')+R(72,20,30,18)+T(87,29,'IΔn',11)},
+ {id:'guardamotor',n:'Guardamotor',c:'Protección',t:'-Q',w:130,h:60,p:P3,g:L(X3.map(br).join(''))+D('M14 29H95')+R(95,20,30,18)+T(110,29,'I&gt; ϑ',11)},
+ {id:'rele-termico',n:'Relé térmico',c:'Protección',t:'-F',w:100,h:60,p:P3,g:L(X3.map(th).join(''))+R(8,12,90,36,'d')},
+ {id:'seccionador-3p',n:'Seccionador 3P',c:'Protección',t:'-Q',w:100,h:60,p:P3,g:L(X3.map(ds).join('')+'M2 23V35')+D('M2 29H75')},
+ // Potencia
+ {id:'contactor-3p',n:'Contactor 3P, contactos principales',c:'Potencia',t:'-Q',w:100,h:60,p:P3,g:L(X3.map(km).join(''))+D('M14 29H75')},
+ {id:'motor-3f',n:'Motor trifásico',c:'Potencia',t:'-M',w:80,h:80,p:[['U1',20,0,'t'],['V1',40,0,'t'],['W1',60,0,'t']],g:L('M20 0V35M40 0V24M60 0V35')+C(40,48,24)+T(40,42,'M',18)+T(40,61,'3~',12)},
+ {id:'motor-1f',n:'Motor monofásico',c:'Potencia',t:'-M',w:80,h:80,p:[['U1',30,0,'t'],['U2',50,0,'t']],g:L('M30 0V26M50 0V26')+C(40,48,24)+T(40,42,'M',18)+T(40,61,'1~',12)},
+ {id:'transformador-1f',n:'Transformador monofásico',c:'Potencia',t:'-T',w:40,h:80,p:[['1',10,0,'t'],['2',30,0,'t'],['3',10,80,'b'],['4',30,80,'b']],g:L('M10 0V20M30 0V20M10 80V60M30 80V60')+C(20,30,14)+C(20,50,14)},
+ {id:'fuente-acdc',n:'Fuente de alimentación AC/DC',c:'Potencia',t:'-T',w:60,h:80,p:[['L',20,0,'t'],['N',40,0,'t'],['+',20,80,'b'],['−',40,80,'b']],g:L('M20 0V15M40 0V15M20 65V80M40 65V80M5 65L55 15')+R(5,15,50,50)+T(18,28,'~',16)+T(42,52,'=',16)},
+ {id:'variador',n:'Variador de frecuencia',c:'Potencia',t:'-T',w:80,h:80,p:[['L1',20,0,'t'],['L2',40,0,'t'],['L3',60,0,'t'],['U',20,80,'b'],['V',40,80,'b'],['W',60,80,'b']],g:L('M20 0V15M40 0V15M60 0V15M20 65V80M40 65V80M60 65V80M5 65L75 15')+R(5,15,70,50)+T(20,30,'~',16)+T(60,50,'~',16)},
+ // Señalización y medida
+ {id:'lampara',n:'Lámpara de señalización',c:'Señalización y medida',t:'-P',w:40,h:50,p:P2('X1','X2',20,50),g:L('M20 0V14M20 36V50M12.2 17.2L27.8 32.8M27.8 17.2L12.2 32.8')+C(20,25,11)},
+ {id:'zumbador',n:'Zumbador',c:'Señalización y medida',t:'-P',w:40,h:40,p:[['1',10,0,'t'],['2',30,0,'t']],g:L('M10 0V22M30 0V22M4 22H36A16 16 0 0 1 4 22Z')},
+ {id:'amperimetro',n:'Amperímetro',c:'Señalización y medida',t:'-P',w:40,h:60,p:P2('1','2'),g:L('M20 0V16M20 44V60')+C(20,30,14)+T(20,30,'A')},
+ {id:'voltimetro',n:'Voltímetro',c:'Señalización y medida',t:'-P',w:40,h:60,p:P2('1','2'),g:L('M20 0V16M20 44V60')+C(20,30,14)+T(20,30,'V')},
+ // Bornes y tierra
+ {id:'borne',n:'Borne',c:'Bornes y tierra',t:'-X',w:40,h:40,p:P2('1','1',20,40),g:L('M20 0V16M20 24V40')+C(20,20,4)},
+ {id:'tierra-pe',n:'Tierra de protección (PE)',c:'Bornes y tierra',t:'',w:40,h:50,p:[['PE',20,0,'t']],g:L('M20 0V22M8 22H32M12 28H28M16 34H24')+C(20,28,15)},
+ {id:'tierra-funcional',n:'Tierra funcional',c:'Bornes y tierra',t:'',w:40,h:40,p:[['FE',20,0,'t']],g:L('M20 0V22M8 22H32M12 28H28M16 34H24')},
+ {id:'derivacion',n:'Punto de derivación',c:'Bornes y tierra',t:'',w:40,h:40,p:[['1',20,0,'t'],['2',20,40,'b'],['3',40,20,'r']],g:L('M20 0V40M20 20H40')+C(20,20,3,'f')},
+];
+
+const cats=[...new Set(S.map(s=>s.c))];
+const sideName={t:'arriba',b:'abajo',r:'derecha',l:'izquierda'};
+
+function draw(s,k){
+  const pd=16,lp=s.t?38:pd,W=s.w+lp+pd,H=s.h+2*pd;
+  const pins=s.p.map(([n,x,y,sd])=>{
+    const lab=sd==='t'?`<text class="pl" x="${x+3}" y="${y+9}">${n}</text>`:sd==='b'?`<text class="pl" x="${x+3}" y="${y-3}">${n}</text>`:`<text class="pl r" x="${x-2}" y="${y-4}">${n}</text>`;
+    return C(x,y,2.8,'pin')+lab;
+  }).join('');
+  const tag=s.t?`<text class="tag" x="-8" y="${s.h/2}">${s.t}1</text>`:'';
+  return `<svg class="sym" viewBox="${-lp} ${-pd} ${W} ${H}" width="${W*k}" height="${H*k}" role="img" aria-label="${s.n}"><rect class="gr" x="${-lp}" y="${-pd}" width="${W}" height="${H}" fill="url(#gp)"/><g class="s">${s.g}</g>${tag}${pins}</svg>`;
+}
+
+function def(s){
+  return {id:s.id,nombre:s.n,categoria:s.c,identificador:s.t||null,rejilla:{ancho:s.w/10,alto:s.h/10},pines:s.p.map(([n,x,y,sd])=>({nombre:n,x,y,lado:sideName[sd]})),svg:s.g};
+}
+
+const main=document.getElementById('libmain');
+main.innerHTML=cats.map(c=>{
+  const list=S.filter(s=>s.c===c);
+  return `<section data-c="${c}"><h2>${c} <small>${list.length}</small></h2><div class="grid">${list.map(s=>`<button class="card" data-id="${s.id}" data-k="${(s.n+' '+s.t+' '+s.c+' '+s.p.map(p=>p[0]).join(' ')).toLowerCase()}"><div class="art">${draw(s,1.25)}</div><div class="nm">${s.n}<span>${s.t}</span></div></button>`).join('')}</div></section>`;
+}).join('');
+
+const chips=document.getElementById('lchips');
+let cat='Todos';
+chips.innerHTML=['Todos',...cats].map(c=>`<button data-c="${c}" aria-pressed="${c==='Todos'}">${c}</button>`).join('');
+const q=document.getElementById('lq');
+function filter(){
+  const t=q.value.trim().toLowerCase();
+  for(const sec of main.querySelectorAll('section')){
+    let n=0;
+    for(const card of sec.querySelectorAll('.card')){const ok=!t||card.dataset.k.includes(t);card.hidden=!ok;if(ok)n++;}
+    sec.hidden=(cat!=='Todos'&&sec.dataset.c!==cat)||n===0;
+  }
+}
+chips.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cat=b.dataset.c;for(const x of chips.children)x.setAttribute('aria-pressed',x===b);filter();});
+q.addEventListener('input',filter);
+document.getElementById('lpins').addEventListener('change',e=>document.body.classList.toggle('nopins',!e.target.checked));
+document.getElementById('lgrd').addEventListener('change',e=>document.body.classList.toggle('nogrid',!e.target.checked));
+
+async function copy(txt,btn){
+  const old=btn.textContent;
+  try{await navigator.clipboard.writeText(txt);btn.textContent='Copiado';}catch(err){btn.textContent='No se pudo copiar';}
+  setTimeout(()=>btn.textContent=old,1600);
+}
+document.getElementById('lall').addEventListener('click',e=>copy(JSON.stringify(S.map(def),null,2),e.currentTarget));
+
+const dlg=document.getElementById('ldlg');
+main.addEventListener('click',e=>{
+  const card=e.target.closest('.card');if(!card)return;
+  const s=S.find(x=>x.id===card.dataset.id);
+  const json=JSON.stringify(def(s),null,2);
+  dlg.innerHTML=`<div class="dh"><h2 id="dt">${s.n}</h2><button id="cl">Cerrar</button></div>
+  <div class="db"><div class="big">${draw(s,2.6)}</div>
+  <div><dl><dt>Categoría</dt><dd>${s.c}</dd><dt>Identificador</dt><dd>${s.t?s.t+' (IEC 81346-2)':'Sin identificador'}</dd><dt>Tamaño</dt><dd>${s.w/10} × ${s.h/10} pasos de rejilla</dd></dl>
+  <table><thead><tr><th>Punto</th><th>x</th><th>y</th><th>Lado</th></tr></thead><tbody>${s.p.map(([n,x,y,sd])=>`<tr><td>${n}</td><td>${x}</td><td>${y}</td><td>${sideName[sd]}</td></tr>`).join('')}</tbody></table></div>
+  <div class="js"><div>Definición <button id="cj">Copiar</button></div><pre></pre></div></div>`;
+  dlg.querySelector('pre').textContent=json;
+  dlg.querySelector('#cl').onclick=()=>dlg.close();
+  dlg.querySelector('#cj').onclick=ev=>copy(json,ev.currentTarget);
+  dlg.showModal();
+});
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close();});
+
+}
+if(view==='simbolos')libInit();
+render();
+}
+</script>
+</body>
+</html>

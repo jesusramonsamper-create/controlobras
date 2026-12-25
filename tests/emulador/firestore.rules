@@ -1,0 +1,32 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Datos de la app: cada usuario solo ve y cambia los suyos
+    match /users/{uid}/{doc=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    // Enlaces públicos (presupuesto para aceptar, parte para firmar).
+    // Los crea el dueño; quien tiene el enlace solo puede leerlo, sumar 1 vista o 1 descarga,
+    // y aceptar/firmar UNA vez mientras esté vigente.
+    match /pub/{tok} {
+      function dueno() { return request.auth != null && request.auth.uid == resource.data.own; }
+      function cambia(k) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(k); }
+      function nuevo() { return request.resource.data; }
+      function vigente() { return resource.data.anulado == false && resource.data.estado == 'pend' && request.time < resource.data.vence; }
+      function nombreOk() { return nuevo().nombre is string && nuevo().nombre.size() >= 2 && nuevo().nombre.size() <= 80; }
+      allow get: if true;
+      allow list: if request.auth != null && resource.data.own == request.auth.uid;
+      allow create: if request.auth != null && nuevo().own == request.auth.uid && tok.size() >= 20
+        && nuevo().vistas == 0 && nuevo().pdfs == 0 && nuevo().estado == 'pend' && nuevo().anulado == false;
+      allow delete: if dueno();
+      allow update: if (dueno() && nuevo().own == request.auth.uid)
+        || (cambia(['vistas', 'ultVista']) && nuevo().vistas == resource.data.vistas + 1 && nuevo().ultVista == request.time)
+        || (cambia(['pdfs', 'ultPdf']) && nuevo().pdfs == resource.data.pdfs + 1 && nuevo().ultPdf == request.time)
+        || (resource.data.tipo == 'p' && vigente() && cambia(['estado', 'nombre', 'fAcep'])
+            && nuevo().estado == 'aceptado' && nombreOk() && nuevo().fAcep == request.time)
+        || (resource.data.tipo == 'pt' && vigente() && cambia(['estado', 'nombre', 'fAcep', 'firma'])
+            && nuevo().estado == 'firmado' && nombreOk() && nuevo().fAcep == request.time
+            && nuevo().firma is string && nuevo().firma.size() > 10 && nuevo().firma.size() < 200000);
+    }
+  }
+}

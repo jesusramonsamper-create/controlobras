@@ -1,0 +1,11 @@
+{
+  "name": "controlobras",
+  "version": "73.0.0",
+  "private": true,
+  "description": "ControlObras: presupuestos, obras, facturas y stock para electricista autónomo (PWA sin dependencias).",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 tests/*.test.js",
+    "release": "python3 tools/release.py",
+    "test:sync": "cd tests/emulador && npx -y firebase-tools@15 emulators:exec --only auth,firestore --project demo-controlobras 'cd ../.. && node --test tests/sync.test.js'"
+  }
+}
