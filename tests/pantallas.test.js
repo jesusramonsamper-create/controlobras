@@ -3,7 +3,7 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { abrirApp } = require('./_app');
 
-const PANTALLAS = ['home', 'elec', 'pres', 'rech', 'proc', 'term', 'cobros', 'sinfac', 'segp', 'stock', 'herr', 'gastos', 'bal', 'agenda', 'rent', 'est',
+const PANTALLAS = ['home', 'elec', 'pres', 'rech', 'proc', 'term', 'cobros', 'sinfac', 'segp', 'stock', 'herr', 'gastos', 'bal', 'agenda', 'pdt', 'rent', 'est',
   'rep', 'rpres', 'rrech', 'rproc', 'rterm', 'aver', 'averterm', 'rsp', 'rspterm', 'ges', 'cv', 'cvc', 'cvp', 'cvt', 'cvv', 'pend', 'tpend', 'partes', 'pcl', 'chk', 'antp'];
 
 let app;

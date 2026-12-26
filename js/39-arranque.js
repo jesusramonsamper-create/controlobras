@@ -24,6 +24,7 @@ function render() {
         gastos: rGastos,
         bal: rBal,
         agenda: rAgenda,
+        pdt: rPdt,
         rent: rRent,
         est: rEst,
         rpres: rPres,

@@ -56,6 +56,7 @@ Para añadir un archivo, ponle número (`js/33-algo.js`, antes del 39) y ejecuta
 | `horas`, `mats`, `gobra`, `dobra` | Horas, materiales, gastos y desplazamientos de cada obra (`obra` = id) |
 | `stock`, `packs`, `herr`, `gen` | Almacén, packs de materiales, herramientas, gastos generales |
 | `age` | Agenda. Cada cita: `f` día, `hora` y `hf` (desde y hasta), `todo` (todo el día), `ff` último día si dura varios, `cli` y `tel` (para quién es), `dir`, `obra`, `parte` (orden de trabajo), `rep`, `nota`. En Google Calendar va con su horario y todo en la descripción (`calAgEv` en `js/32-calendario.js`) |
+| `pdt` | Cosas pendientes sin fecha: `tit`, `nota`, `ts`, `ok`. Al ponerles día, hora de inicio y de final pasan a `age` con `pdt:1` (y a Google Calendar); con ↩️ vuelven aquí. Ver `js/16-pendientes.js` |
 | `maq` | Máquinas (reparaciones y compra-venta) |
 | `emc` | Empresas que te contratan por horas: `ph` hora pactada, `phx` hora extra/festivo, `dsp` desplazamiento por día, `plazo` días de pago, `irpf`. Sus horas van a una obra por administración por mes (`o.emc`, `o.mes`); el parte mensual es un `pcl` con `dias` y `emo` |
 | `fotos` | Fotos de obras (`k:"o"`), presupuestos (`k:"p"`) y checklists sin obra (`k:"c"`); las de un punto de checklist llevan `cl` y `pa`, con `r` (id), `f` fecha y hora, `tipo`, `nota`, `dev` (móvil donde se hizo) y `drv`/`dp`/`dkey` (archivo y carpeta en Drive). Las imágenes van aparte, en la base IndexedDB `controlobras-fotos` (`id:g` buena calidad hasta subirla, `id:v` para ver, `id:t` miniatura). Ver `js/32-fotos.js` |
