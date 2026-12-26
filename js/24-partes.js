@@ -178,8 +178,61 @@ function crearParte(oid) {
   if (!T.length) return toast('Esta obra no tiene tareas pendientes: apúntalas primero', 1);
   const ov = document.createElement('div');
   ov.className = 'ov';
-  ov.innerHTML = `<div class="box" style="max-width:520px"><div class="row"><b style="font-size:17px">📋 Crear orden de trabajo</b><button type="button" class="btn" data-a="x">Cancelar</button></div><p class="m">${esc(o.nombre)}${o.desc ? ' · ' + esc(o.desc) : ''}</p><label>Tareas que se hacen en esta orden</label>${T.map(t => `<label class="ln" style="align-items:center;cursor:pointer"><span style="display:flex;gap:12px;align-items:center"><input type="checkbox" data-t="${t.id}" checked style="width:24px;height:24px;flex-shrink:0"><span>${esc(t.t)}${tarN(t) ? ` <span class="m">· 🧰 ${tarN(t)}</span>` : ''}</span></span></label>`).join('')}
- <label>Fecha del trabajo</label><input id="pf" type="date" value="${lhoy()}"><div style="display:flex;gap:10px"><div style="flex:1"><label>Desde</label><input id="ph1" type="time"></div><div style="flex:1"><label>Hasta</label><input id="ph2" type="time"></div></div><label>Último día (si dura varios días)</label><input id="pff" type="date"><label>Quién lo hace (opcional)</label><input id="pq" autocomplete="off"><label style="display:flex;gap:10px;align-items:center;margin-top:12px"><input id="pi" type="checkbox" style="width:22px;height:22px;flex-shrink:0"> Añadir también la lista de preparación de la obra</label><div class="acts"><button type="button" class="btn ok" data-a="ok">Crear orden</button></div></div>`;
+  ov.innerHTML = `<div class="box" style="max-width:520px"><div class="row"><b style="font-size:17px">📋 Crear orden de trabajo</b><button type="button" class="btn" data-a="x">Cancelar</button></div><p class="m">${esc(o.nombre)}${o.desc ? ' · ' + esc(o.desc) : ''}</p><label>📝 Tareas que se hacen en esta orden</label>${T.map(t => `<label class="ln" style="align-items:center;cursor:pointer"><span style="display:flex;gap:12px;align-items:center"><input type="checkbox" data-t="${t.id}" checked style="width:24px;height:24px;flex-shrink:0"><span>${esc(t.t)}</span></span></label>`).join('')}
+ <label>🔧 Herramientas a llevar</label><div id="ph"></div><label>📦 Materiales a llevar</label><div id="pm"></div>
+ <label>Fecha del trabajo</label><input id="pf" type="date" value="${lhoy()}"><div style="display:flex;gap:10px"><div style="flex:1"><label>Desde</label><input id="ph1" type="time"></div><div style="flex:1"><label>Hasta</label><input id="ph2" type="time"></div></div><label>Último día (si dura varios días)</label><input id="pff" type="date"><label>Quién lo hace (opcional)</label><input id="pq" autocomplete="off"><div class="acts"><button type="button" class="btn ok" data-a="ok">Crear orden</button></div></div>`;
+  /* herramientas y materiales que se ofrecen: los de las tareas marcadas y los de la lista de la obra sin marcar */
+  const offH = new Map(),
+    offM = new Map(),
+    quitH = new Set(),
+    quitM = new Set();
+  const kM = m => (m.mid ? 's' + m.mid : 'n' + norm(m.nom)),
+    kH = h => 'n' + norm(h.nom);
+  const ofertas = () => {
+    const ids = [...ov.querySelectorAll('input[data-t]:checked')].map(i => i.dataset.t);
+    offH.clear();
+    offM.clear();
+    T.filter(t => ids.includes(String(t.id))).forEach(t => {
+      (t.herr || []).forEach(h => offH.set(kH(h), { hid: h.hid, nom: h.nom }));
+      (t.mats || []).forEach(m => {
+        const k = kM(m),
+          e = offM.get(k);
+        e
+          ? (e.cant = r2(e.cant + (+m.cant || 1)))
+          : offM.set(k, { mid: m.mid, nom: m.nom, cant: +m.cant || 1, u: m.u || '' });
+      });
+    });
+    (o.chk || [])
+      .filter(c => !c.ok)
+      .forEach(c => {
+        if (c.t === 'herr') {
+          const hh = (S.herr || []).find(z => norm(z.nom) === norm(c.nom));
+          if (!offH.has(kH(c))) offH.set(kH(c), { hid: hh && hh.id, nom: c.nom });
+        } else if (!offM.has(kM(c)))
+          offM.set(kM(c), { mid: c.mid, nom: c.nom, cant: c.cant || 1, u: c.u || '' });
+      });
+    const li = (M, Q, a, fm) =>
+      [...M]
+        .map(
+          ([k, x]) =>
+            `<label class="ln" style="align-items:center;cursor:pointer"><span style="display:flex;gap:12px;align-items:center"><input type="checkbox" data-${a}="${esc(k)}" ${Q.has(k) ? '' : 'checked'} style="width:24px;height:24px;flex-shrink:0"><span>${fm(x)}</span></span></label>`
+        )
+        .join('') ||
+      '<p class="m" style="margin:4px 0">Ninguna en la obra ni en las tareas. Las puedes añadir luego en la orden.</p>';
+    ov.querySelector('#ph').innerHTML = li(offH, quitH, 'h', x => esc(x.nom));
+    ov.querySelector('#pm').innerHTML = li(
+      offM,
+      quitM,
+      'm',
+      x => esc(x.nom) + ` <b>× ${x.cant}${x.u ? ' ' + esc(x.u) : ''}</b>`
+    );
+  };
+  ov.onchange = e => {
+    const i = e.target;
+    if (i.dataset.t) ofertas();
+    else if (i.dataset.h) i.checked ? quitH.delete(i.dataset.h) : quitH.add(i.dataset.h);
+    else if (i.dataset.m) i.checked ? quitM.delete(i.dataset.m) : quitM.add(i.dataset.m);
+  };
   ov.onclick = e => {
     const b = e.target.closest('[data-a]');
     if (!b) return;
@@ -201,20 +254,8 @@ function crearParte(oid) {
           mats: [],
           herr: []
         };
-      tasks.forEach(t => {
-        (t.mats || []).forEach(m => addMatPt(pt, m));
-        (t.herr || []).forEach(h => addHerrPt(pt, h));
-      });
-      if (ov.querySelector('#pi').checked)
-        (o.chk || [])
-          .filter(c => !c.ok)
-          .forEach(c => {
-            if (c.t === 'mat') addMatPt(pt, { nom: c.nom, cant: c.cant || 1, u: c.u || '' });
-            else {
-              const hh = (S.herr || []).find(z => norm(z.nom) === norm(c.nom));
-              addHerrPt(pt, { hid: hh && hh.id, nom: c.nom });
-            }
-          });
+      offH.forEach((h, k) => quitH.has(k) || addHerrPt(pt, h));
+      offM.forEach((m, k) => quitM.has(k) || addMatPt(pt, m));
       S.partes.push(pt);
       S.age = S.age || [];
       S.age.push({
@@ -245,6 +286,7 @@ function crearParte(oid) {
     }
   };
   document.body.appendChild(ov);
+  ofertas();
 }
 const ptArr = (p, k) => (k === 't' ? p.tareas : k === 'm' ? p.mats : p.herr);
 const ptTog = (pid, k, id) => {
@@ -287,6 +329,15 @@ const ptMatS = pid => {
       if (!s || !(c > 0)) return false;
       addMatPt(p, { mid: s.id, nom: s.nombre, cant: c, u: s.unidad !== 'unidades' ? s.unidad : '' });
     }
+  );
+};
+/* varios materiales del almacén de una vez, como las herramientas (y alguno que no esté en el almacén) */
+const ptMats = pid => {
+  const p = ptF(pid);
+  pickMat(
+    '📦 Materiales para la orden',
+    new Set(p.mats.map(m => (m.mid ? 's' + m.mid : 'n' + norm(m.nom)))),
+    L => L.forEach(m => addMatPt(p, m))
   );
 };
 const ptMatL = pid => {
@@ -413,16 +464,16 @@ function pdfParte(pid) {
     bx0 = '[   ]';
   rows.push({ hd: 'TAREAS' });
   p.tareas.forEach(x => rows.push({ con: x.t, val: '', res: h ? (x.ok ? 'Hecha' : 'Pendiente') : bx0 }));
-  if (p.mats.length) {
-    rows.push({ hd: 'MATERIALES' });
-    p.mats.forEach(m => rows.push({ con: m.nom, val: m.cant + (m.u ? ' ' + m.u : ''), res: bx0 }));
-  }
   if (p.herr.length) {
     rows.push({ hd: 'HERRAMIENTAS' });
     p.herr.forEach(x => {
       const hh = (S.herr || []).find(z => z.id === x.hid);
       rows.push({ con: x.nom + (hh ? ' (' + ubT(hh) + ')' : ''), val: '', res: bx0 });
     });
+  }
+  if (p.mats.length) {
+    rows.push({ hd: 'MATERIALES' });
+    p.mats.forEach(m => rows.push({ con: m.nom, val: m.cant + (m.u ? ' ' + m.u : ''), res: bx0 }));
   }
   const t = {
     tit: 'ORDEN DE TRABAJO',
@@ -466,16 +517,18 @@ function rParte(p) {
       `<input type="checkbox" ${x.ok ? 'checked' : ''} ${hecho && k !== 't' ? 'disabled' : ''} ${hecho ? 'disabled' : ''} onchange="ptTog(${p.id},'${k}',${x.id})" style="width:24px;height:24px;flex-shrink:0">`;
   return `<div class="row"><button class="btn" onclick="ptOpen=null;render()">← Órdenes</button><button class="btn ok" onclick="pdfParte(${p.id})">📄 PDF</button></div>
  <div class="card" style="margin-top:10px"><b>${esc(ptNom(p))}</b>${hecho ? ' <span class="tag" style="color:#34d399">Hecho</span>' : ' <span class="tag">Pendiente</span>'}<br><span class="m">${esc(fD(p.f))}${p.quien ? ' · ' + esc(p.quien) : ''}${o && o.dir ? ' · ' + esc(o.dir) : ''}${o && o.tel ? ' · ' + wa(o.tel) : ''}</span>${p.nota ? `<p class="m" style="margin:6px 0 0">${esc(p.nota)}</p>` : ''}<div class="bar"><i style="width:${n ? Math.round((d / n) * 100) : 0}%"></i></div><span class="m">${d}/${n} tareas</span>${hecho && p.cierre ? `<p class="m" style="margin:6px 0 0">Cerrado el ${esc(p.cierre.f)}${p.cierre.h ? ' · ' + p.cierre.h + ' h' : ''}</p>` : `<div style="margin-top:8px"><button class="btn" onclick="ptDatos(${p.id})">✏️ Datos</button></div>`}</div>
- <div class="card"><div class="m"><b>Tareas</b></div>${p.tareas.map(x => `<label class="ln" style="align-items:center;cursor:pointer"><span style="display:flex;gap:12px;align-items:center">${cb('t', x)}<span style="${x.ok ? 'text-decoration:line-through;color:var(--m)' : ''}">${esc(x.t)}</span></span></label>`).join('')}
- <div class="m" style="margin-top:14px"><b>Materiales a llevar</b></div>${p.mats.map(m => `<div class="ln" style="align-items:center"><span style="display:flex;gap:12px;align-items:center">${cb('m', m)}<span>${esc(m.nom)} × ${m.cant}${m.u ? ' ' + esc(m.u) : ''}</span></span>${hecho ? '' : `<span><button class="btn" aria-label="Cantidad" onclick="ptCant(${p.id},${m.id})">✏️</button><button class="btn ko" aria-label="Quitar" onclick="ptDel(${p.id},'m',${m.id})">✕</button></span>`}</div>`).join('') || '<p class="m">Ninguno</p>'}${hecho ? '' : `<div style="display:flex;gap:8px;margin:6px 0"><button class="btn" onclick="ptMatS(${p.id})" style="flex:1">+ Del stock</button><button class="btn" onclick="ptMatL(${p.id})" style="flex:1">+ Libre</button></div>`}
- <div class="m" style="margin-top:14px"><b>Herramientas a llevar</b></div>${
+ <div class="card" data-pt="t"><b>📝 Tareas</b>${p.tareas.map(x => `<label class="ln" style="align-items:center;cursor:pointer"><span style="display:flex;gap:12px;align-items:center">${cb('t', x)}<span style="${x.ok ? 'text-decoration:line-through;color:var(--m)' : ''}">${esc(x.t)}</span></span></label>`).join('')}
+</div>
+ <div class="card" data-pt="h"><b>🔧 Herramientas a llevar</b>${
    p.herr
      .map(x => {
        const hh = (S.herr || []).find(z => z.id === x.hid);
        return `<div class="ln" style="align-items:center"><span style="display:flex;gap:12px;align-items:center">${cb('h', x)}<span>${esc(x.nom)}${hh ? `<br><span class="m">📍 ${esc(ubT(hh))}</span>` : ''}</span></span>${hecho ? '' : `<span><button class="btn ko" aria-label="Quitar" onclick="ptDel(${p.id},'h',${x.id})">✕</button></span>`}</div>`;
      })
      .join('') || '<p class="m">Ninguna</p>'
- }${hecho ? '' : `<button class="btn" onclick="ptHerr(${p.id})" style="width:100%;margin-top:6px">+ Herramientas</button>`}</div>
+ }${hecho ? '' : `<button class="btn" onclick="ptHerr(${p.id})" style="width:100%;margin-top:6px">+ Herramientas</button>`}
+</div>
+ <div class="card" data-pt="m"><b>📦 Materiales a llevar</b>${p.mats.map(m => `<div class="ln" style="align-items:center"><span style="display:flex;gap:12px;align-items:center">${cb('m', m)}<span>${esc(m.nom)} × ${m.cant}${m.u ? ' ' + esc(m.u) : ''}</span></span>${hecho ? '' : `<span><button class="btn" aria-label="Cantidad" onclick="ptCant(${p.id},${m.id})">✏️</button><button class="btn ko" aria-label="Quitar" onclick="ptDel(${p.id},'m',${m.id})">✕</button></span>`}</div>`).join('') || '<p class="m">Ninguno</p>'}${hecho ? '' : `<button class="btn" onclick="ptMats(${p.id})" style="width:100%;margin-top:6px">+ Materiales</button>`}</div>
  <div class="acts">${hecho ? '' : `<button class="btn ok" onclick="ptCerrar(${p.id})">✅ Cerrar orden</button>`}<div style="text-align:center"><button class="lnk" onclick="ptBorrar(${p.id})">Borrar orden</button></div></div>`;
 }
 function rPartes() {
