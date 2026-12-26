@@ -997,10 +997,17 @@ function fAyud(id, after) {
         l: 'IVA que te pone en su factura % (0 si no te factura con IVA)',
         o: [21, 10, 0],
         v: a.iva ?? 21
-      }
+      },
+      { k: 'tel', l: 'Teléfono (para mandarle órdenes por WhatsApp)', t: 'tel', v: a.tel || '' }
     ],
     d => {
-      const x = { nom: d.nom.trim(), ch: +d.ch || 0, ph: +d.ph || 0, iva: +d.iva };
+      const x = {
+        nom: d.nom.trim(),
+        ch: +d.ch || 0,
+        ph: +d.ph || 0,
+        iva: +d.iva,
+        tel: String(d.tel || '').trim()
+      };
       if (!x.nom) return false;
       if (id) Object.assign(a, x);
       else AY().push({ id: uid(), ...x });

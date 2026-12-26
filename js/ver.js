@@ -136,7 +136,75 @@
       conf: cf && tipo === 'pt' ? { n: '', f: '', s: null, w: 600, h: 240, ok: false } : null
     };
   }
+  /* orden de trabajo para un ayudante: solo lectura, se recarga sola cada minuto */
+  let otT = null,
+    otVis = false;
+  function pintaOt(d) {
+    let t, e;
+    try {
+      const j = JSON.parse(d.d || '{}');
+      e = j.e || {};
+      const S_ = v => String(v == null ? '' : v).slice(0, 2000),
+        A_ = v => (Array.isArray(v) ? v.slice(0, 300) : []);
+      t = {
+        obra: S_(j.obra),
+        desc: S_(j.desc),
+        dir: S_(j.dir),
+        tel: S_(j.tel).replace(/[^\d+ ]/g, ''),
+        f: /^\d{4}-\d{2}-\d{2}$/.test(j.f) ? j.f : '',
+        hor: S_(j.hor),
+        quien: S_(j.quien),
+        nota: S_(j.nota),
+        hecho: !!j.hecho,
+        tar: A_(j.tar).map(x => [S_(x && x[0]), !!(x && x[1])]),
+        herr: A_(j.herr).map(S_),
+        mats: A_(j.mats).map(m => [S_(m && m[0]), S_(m && m[1]).replace('.', ','), S_(m && m[2])])
+      };
+    } catch (_) {
+      V.innerHTML = msg('La orden no se puede mostrar.', 'ko');
+      return;
+    }
+    const emp = String(e.nombre || '').slice(0, 80) || 'el electricista',
+      etel = String(e.tel || '').replace(/\D/g, ''),
+      wa = etel ? 'https://wa.me/' + (etel.length === 9 ? '34' : '') + etel : '',
+      dia = t.f
+        ? new Date(t.f + 'T12:00').toLocaleDateString('es-ES', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long'
+          })
+        : '',
+      vivo = !d.anulado && Date.now() < d.vence,
+      li = (L, fm) => L.map(x => `<div class="ln" style="align-items:center">${fm(x)}</div>`).join(''),
+      n = t.tar.length,
+      h = t.tar.filter(x => x[1]).length;
+    document.title = 'Orden de trabajo · ' + t.obra;
+    if (!vivo) {
+      V.innerHTML = msg('Este enlace ya no está disponible. Pregunta a ' + esc(emp) + '.', 'ko');
+      return;
+    }
+    V.innerHTML = `${t.hecho ? msg('✅ Esta orden ya está terminada.', 'ok') : ''}<div class="card"><div class="m">ORDEN DE TRABAJO${emp ? ' · ' + esc(emp) : ''}</div><b style="font-size:20px">${esc(t.obra)}</b>${t.desc ? `<div>${esc(t.desc)}</div>` : ''}
+ <p style="margin:10px 0 0;font-size:17px">📅 <b>${esc(dia.replace(/^./, c => c.toUpperCase()))}</b>${t.hor ? '<br>🕘 ' + esc(t.hor) : ''}</p>
+ ${t.dir ? `<p style="margin:8px 0 0">📍 ${esc(t.dir)}</p>` : ''}${t.quien ? `<p class="m" style="margin:6px 0 0">👷 ${esc(t.quien)}</p>` : ''}
+ <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">${t.dir ? `<a class="btn p" style="flex:1;text-decoration:none;text-align:center" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(t.dir)}">🗺️ Cómo llegar</a>` : ''}${t.tel ? `<a class="btn" style="flex:1;text-decoration:none;text-align:center" href="tel:${esc(t.tel.replace(/ /g, ''))}">📞 Llamar al cliente</a>` : ''}</div></div>
+ ${t.nota ? `<div class="card"><b>📝 Notas</b><p style="margin:6px 0 0;white-space:pre-wrap">${esc(t.nota)}</p></div>` : ''}
+ <div class="card"><b>📝 Tareas</b>${n ? `<span class="m"> · ${h}/${n} hechas</span>` : ''}${li(t.tar, x => `<span style="${x[1] ? 'text-decoration:line-through;color:var(--m)' : ''}">${x[1] ? '✅' : '⬜'} ${esc(x[0])}</span>`) || '<p class="m">Sin tareas</p>'}</div>
+ <div class="card"><b>🔧 Herramientas a llevar</b>${li(t.herr, x => `<span>${esc(x)}</span>`) || '<p class="m">Ninguna</p>'}</div>
+ <div class="card"><b>📦 Material a llevar</b>${li(t.mats, m => `<span>${esc(m[0])}</span><b>${esc(m[1])}${m[2] ? ' ' + esc(m[2]) : ''}</b>`) || '<p class="m">Ninguno</p>'}</div>
+ ${wa ? `<p style="text-align:center;margin-top:14px"><a class="btn ok" href="${esc(wa)}" target="_blank" rel="noopener" style="text-decoration:none">💬 Escribir a ${esc(emp)}</a></p>` : ''}<p class="nota">Esta orden se actualiza sola si hay cambios.</p>`;
+    if (!otVis) {
+      otVis = true;
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) carga(true);
+      });
+    }
+    clearTimeout(otT);
+    otT = setTimeout(() => {
+      if (!document.hidden) carga(true);
+    }, 60000);
+  }
   function pinta(d) {
+    if (d.tipo === 'ot') return pintaOt(d);
     let t;
     try {
       t = limpia(JSON.parse(d.d || '{}'), d.tipo);

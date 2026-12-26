@@ -213,6 +213,7 @@ function load() {
 function save() {
   S.pres.forEach(tagTr);
   syncTouch();
+  if (typeof ptPubAuto === 'function') ptPubAuto();
   if (USE_IDB) {
     schedule();
     return;

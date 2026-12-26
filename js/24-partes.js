@@ -1,6 +1,5 @@
 /* ---------- pendientes y órdenes de trabajo (lo que hay que hacer y llevar; lo hecho va al diario) ---------- */
-let ptOpen = null,
-  ptv = 'pend';
+let ptOpen = null;
 const ptF = id => S.partes.find(x => x.id == id);
 function pickHerr(title, have, cb) {
   if (!(S.herr || []).length) return toast('Primero añade herramientas en la pestaña Herramientas', 1);
@@ -277,7 +276,6 @@ function crearParte(oid) {
         parte: pt.id
       });
       ptOpen = pt.id;
-      ptv = 'pend';
       tab = 'partes';
       save();
       ov.remove();
@@ -384,11 +382,15 @@ const ptDatos = pid => {
   );
 };
 const ptBorrar = pid =>
-  ask('¿Borrar esta orden?', () => {
-    S.partes = S.partes.filter(x => x.id != pid);
-    S.age = (S.age || []).filter(e => e.parte != pid);
-    ptOpen = null;
-  });
+  ask(
+    '¿Borrar esta orden?' + (ptF(pid) && ptF(pid).lnk ? ' El enlace que mandaste dejará de funcionar.' : ''),
+    () => {
+      if (typeof enlBorra === 'function') enlBorra(ptF(pid));
+      S.partes = S.partes.filter(x => x.id != pid);
+      S.age = (S.age || []).filter(e => e.parte != pid);
+      ptOpen = null;
+    }
+  );
 function ptCerrar(pid) {
   const p = ptF(pid),
     o = obra(p.obra),
@@ -456,54 +458,6 @@ function ptCerrar(pid) {
   };
   document.body.appendChild(ov);
 }
-function pdfParte(pid) {
-  const p = ptF(pid),
-    o = obra(p.obra),
-    h = p.estado === 'hecho',
-    rows = [],
-    bx0 = '[   ]';
-  rows.push({ hd: 'TAREAS' });
-  p.tareas.forEach(x => rows.push({ con: x.t, val: '', res: h ? (x.ok ? 'Hecha' : 'Pendiente') : bx0 }));
-  if (p.herr.length) {
-    rows.push({ hd: 'HERRAMIENTAS' });
-    p.herr.forEach(x => {
-      const hh = (S.herr || []).find(z => z.id === x.hid);
-      rows.push({ con: x.nom + (hh ? ' (' + ubT(hh) + ')' : ''), val: '', res: bx0 });
-    });
-  }
-  if (p.mats.length) {
-    rows.push({ hd: 'MATERIALES' });
-    p.mats.forEach(m => rows.push({ con: m.nom, val: m.cant + (m.u ? ' ' + m.u : ''), res: bx0 }));
-  }
-  const t = {
-    tit: 'ORDEN DE TRABAJO',
-    num: p.f,
-    f: p.f,
-    meta: [
-      ['Fecha', p.f],
-      ['Responsable', p.quien || '—']
-    ],
-    c: {
-      nombre: o ? o.nombre : '(obra borrada)',
-      desc: o && o.desc,
-      dir: o ? [o.dir, o.tel ? 'Tel ' + o.tel : ''].filter(Boolean).join(' · ') : ''
-    },
-    ck: 1,
-    ckL: ['Cantidad', 'Hecho'],
-    ls: rows,
-    b: 0,
-    iva: 0,
-    irpf: 0,
-    t: 0,
-    pie: p.nota || ''
-  };
-  showDoc(docHtml(t), t, {
-    tel: '',
-    mail: '',
-    sub: 'Orden de trabajo ' + p.f + ' · ' + S.emp.nombre,
-    msg: 'Orden de trabajo del ' + p.f + (o ? ' · ' + o.nombre : '') + '. Un saludo, ' + S.emp.nombre
-  });
-}
 const ptNom = p => {
   const o = obra(p.obra);
   return o ? o.nombre + (o.desc ? ' · ' + o.desc : '') : '(obra borrada)';
@@ -515,11 +469,10 @@ function rParte(p) {
     d = p.tareas.filter(x => x.ok).length,
     cb = (k, x) =>
       `<input type="checkbox" ${x.ok ? 'checked' : ''} ${hecho && k !== 't' ? 'disabled' : ''} ${hecho ? 'disabled' : ''} onchange="ptTog(${p.id},'${k}',${x.id})" style="width:24px;height:24px;flex-shrink:0">`;
-  return `<div class="row"><button class="btn" onclick="ptOpen=null;render()">← Órdenes</button><button class="btn ok" onclick="pdfParte(${p.id})">📄 PDF</button></div>
- <div class="card" style="margin-top:10px"><b>${esc(ptNom(p))}</b>${hecho ? ' <span class="tag" style="color:#34d399">Hecho</span>' : ' <span class="tag">Pendiente</span>'}<br><span class="m">${esc(fD(p.f))}${p.quien ? ' · ' + esc(p.quien) : ''}${o && o.dir ? ' · ' + esc(o.dir) : ''}${o && o.tel ? ' · ' + wa(o.tel) : ''}</span>${p.nota ? `<p class="m" style="margin:6px 0 0">${esc(p.nota)}</p>` : ''}<div class="bar"><i style="width:${n ? Math.round((d / n) * 100) : 0}%"></i></div><span class="m">${d}/${n} tareas</span>${hecho && p.cierre ? `<p class="m" style="margin:6px 0 0">Cerrado el ${esc(p.cierre.f)}${p.cierre.h ? ' · ' + p.cierre.h + ' h' : ''}</p>` : `<div style="margin-top:8px"><button class="btn" onclick="ptDatos(${p.id})">✏️ Datos</button></div>`}</div>
+  return `<div class="row"><button class="btn" onclick="ptOpen=null;render()">← Órdenes</button></div>${ptCab(p)}
  <div class="card" data-pt="t"><b>📝 Tareas</b>${p.tareas.map(x => `<label class="ln" style="align-items:center;cursor:pointer"><span style="display:flex;gap:12px;align-items:center">${cb('t', x)}<span style="${x.ok ? 'text-decoration:line-through;color:var(--m)' : ''}">${esc(x.t)}</span></span></label>`).join('')}
 </div>
- <div class="card" data-pt="h"><b>🔧 Herramientas a llevar</b>${
+ <div class="card" data-pt="h"><b>🔧 Herramientas a llevar</b>${hecho ? '' : '<span class="m"> · márcalas al cargarlas en la furgoneta</span>'}${
    p.herr
      .map(x => {
        const hh = (S.herr || []).find(z => z.id === x.hid);
@@ -528,7 +481,7 @@ function rParte(p) {
      .join('') || '<p class="m">Ninguna</p>'
  }${hecho ? '' : `<button class="btn" onclick="ptHerr(${p.id})" style="width:100%;margin-top:6px">+ Herramientas</button>`}
 </div>
- <div class="card" data-pt="m"><b>📦 Materiales a llevar</b>${p.mats.map(m => `<div class="ln" style="align-items:center"><span style="display:flex;gap:12px;align-items:center">${cb('m', m)}<span>${esc(m.nom)} × ${m.cant}${m.u ? ' ' + esc(m.u) : ''}</span></span>${hecho ? '' : `<span><button class="btn" aria-label="Cantidad" onclick="ptCant(${p.id},${m.id})">✏️</button><button class="btn ko" aria-label="Quitar" onclick="ptDel(${p.id},'m',${m.id})">✕</button></span>`}</div>`).join('') || '<p class="m">Ninguno</p>'}${hecho ? '' : `<button class="btn" onclick="ptMats(${p.id})" style="width:100%;margin-top:6px">+ Materiales</button>`}</div>
+ <div class="card" data-pt="m"><b>📦 Materiales a llevar</b>${hecho ? '' : '<span class="m"> · márcalos al cargarlos</span>'}${p.mats.map(m => `<div class="ln" style="align-items:center"><span style="display:flex;gap:12px;align-items:center">${cb('m', m)}<span>${esc(m.nom)} × ${m.cant}${m.u ? ' ' + esc(m.u) : ''}</span></span>${hecho ? '' : `<span><button class="btn" aria-label="Cantidad" onclick="ptCant(${p.id},${m.id})">✏️</button><button class="btn ko" aria-label="Quitar" onclick="ptDel(${p.id},'m',${m.id})">✕</button></span>`}</div>`).join('') || '<p class="m">Ninguno</p>'}${hecho ? '' : `<button class="btn" onclick="ptMats(${p.id})" style="width:100%;margin-top:6px">+ Materiales</button>`}</div>
  <div class="acts">${hecho ? '' : `<button class="btn ok" onclick="ptCerrar(${p.id})">✅ Cerrar orden</button>`}<div style="text-align:center"><button class="lnk" onclick="ptBorrar(${p.id})">Borrar orden</button></div></div>`;
 }
 function rPartes() {
@@ -537,20 +490,39 @@ function rPartes() {
     if (p) return rParte(p);
     ptOpen = null;
   }
-  const pe = S.partes.filter(p => p.estado === 'pendiente'),
-    he = S.partes.filter(p => p.estado === 'hecho'),
-    L = (ptv === 'pend' ? pe : he)
-      .slice()
-      .sort((a, b) => (ptv === 'pend' ? a.f.localeCompare(b.f) : b.f.localeCompare(a.f)));
-  return `<h3>Órdenes de trabajo</h3><div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"><button class="btn${ptv === 'pend' ? ' p' : ''}" onclick="ptv='pend';render()">Pendientes · ${pe.length}</button><button class="btn${ptv === 'hecho' ? ' p' : ''}" onclick="ptv='hecho';render()">Hechos · ${he.length}</button></div>${bx('partes', 'Buscar orden, obra o responsable...')}
- ${
-   L.map(p => {
-     const n = p.tareas.length,
-       d = p.tareas.filter(x => x.ok).length;
-     return `<div class="card" data-s="${esc(norm([ptNom(p), p.quien, p.f].join(' ')))}" style="cursor:pointer" onclick="ptOpen=${p.id};render();window.scrollTo(0,0)"><div class="row"><div><b>${esc(ptNom(p))}</b><br><span class="m">${esc(fD(p.f))}${p.quien ? ' · ' + esc(p.quien) : ''}</span></div><span class="tag">${d}/${n}</span></div><div class="bar"><i style="width:${n ? Math.round((d / n) * 100) : 0}%"></i></div></div>`;
-   }).join('') ||
-   `<p class="m">${ptv === 'pend' ? 'No hay órdenes pendientes. Créalas desde «Tareas pendientes» o desde una obra.' : 'Aún no hay órdenes cerradas.'}</p>`
- }`;
+  const td = lhoy(),
+    pe = S.partes.filter(p => p.estado === 'pendiente').sort((a, b) => a.f.localeCompare(b.f)),
+    he = S.partes.filter(p => p.estado === 'hecho').sort((a, b) => b.f.localeCompare(a.f)),
+    card = p => {
+      const n = p.tareas.length,
+        d = p.tareas.filter(x => x.ok).length,
+        c = ptCarga(p),
+        o = obra(p.obra),
+        hor = ptHor(p);
+      return `<div class="card" data-s="${esc(norm([ptNom(p), p.quien, p.f, o && o.dir].join(' ')))}" style="cursor:pointer" onclick="ptOpen=${p.id};render();window.scrollTo(0,0)"><div class="row"><div><b>${esc(ptNom(p))}</b><br><span class="m">${p.estado === 'hecho' || p.f > addD(td, 1) || p.f < td ? esc(fD(p.f)) + ' · ' : ''}${hor ? esc(hor) : ''}${p.quien ? (hor ? ' · ' : '') + '👷 ' + esc(p.quien) : ''}${o && o.dir ? '<br>📍 ' + esc(o.dir) : ''}</span></div><span style="text-align:right"><span class="tag">${d}/${n}</span>${p.estado !== 'hecho' && c.n ? `<br><span class="m" style="color:${c.ok === c.n ? '#34d399' : '#fbbf24'}">🚚 ${c.ok}/${c.n}</span>` : ''}${p.env ? '<br><span class="m">🔗</span>' : ''}</span></div><div class="bar"><i style="width:${n ? Math.round((d / n) * 100) : 0}%"></i></div></div>`;
+    },
+    sec = (t, L, col) =>
+      L.length
+        ? `<div class="m" style="margin:14px 0 4px"><b${col ? ` style="color:${col}"` : ''}>${t} · ${L.length}</b></div>${L.map(card).join('')}`
+        : '';
+  return `<h3>Órdenes de trabajo</h3>${bx('partes', 'Buscar orden, obra, dirección o ayudante...')}
+ ${sec(
+   '⚠️ Atrasadas',
+   pe.filter(p => p.f < td),
+   '#fb7185'
+ )}${sec(
+   'Hoy',
+   pe.filter(p => p.f === td),
+   '#34d399'
+ )}${sec(
+   'Mañana',
+   pe.filter(p => p.f === addD(td, 1))
+ )}${sec(
+   'Próximas',
+   pe.filter(p => p.f > addD(td, 1))
+ )}
+ ${pe.length ? '' : '<p class="m">No hay órdenes pendientes. Créalas desde «Tareas pendientes» o desde una obra.</p>'}
+ ${he.length ? `<details class="chk" style="margin-top:14px"${ABR.has('pth') ? ' open' : ''} ontoggle="togDet('pth',this.open)"><summary>✅ Cerradas · ${he.length}</summary>${he.map(card).join('')}</details>` : ''}`;
 }
 const rPtObra = o => {
   const L = (S.partes || []).filter(p => p.obra == o.id).sort((a, b) => b.f.localeCompare(a.f));
