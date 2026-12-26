@@ -72,12 +72,12 @@ test('4. con cuenta: manda un enlace y, si cambias la orden, se actualiza solo',
   assert.match(r.u, /Ver la orden \(se actualiza sola\):\nfile:.*ver\.html#t=TOKENdePRUEBA1234567890ab/);
   assert.equal(r.tipo, 'ot'); assert.equal(r.n, 2, 'se publica al enviar y otra vez al cambiar');
   assert.deepEqual(r.t0.tar, [['Cablear cocina', 0]]); assert.deepEqual(r.t1.tar, [['Cablear cocina', 1]]);
-  assert.equal(r.t0.hor, '09:00 – 14:00'); assert.deepEqual(r.t0.mats, [['Cable 2,5', 50, 'm']]);
+  assert.equal(r.t0.hor, '09:00 – 14:00'); assert.deepEqual(r.t0.mats, [['Cable 2,5', 50, 'm', 1]]);
   assert.ok(r.vence > r.hoy);
   app.doc = r.t1;
 });
 
-test('5. el ayudante abre el enlace y ve la orden (solo lectura)', async () => {
+test('5. el ayudante abre el enlace y ve la orden, con su parte para rellenar', async () => {
   const pg = await app.page.context().newPage(), errs = [];
   pg.on('pageerror', e => errs.push(e.message));
   const d = JSON.stringify({ ...app.doc, e: { nombre: 'Prueba SL', tel: '600000001' } });
@@ -95,7 +95,7 @@ test('5. el ayudante abre el enlace y ve la orden (solo lectura)', async () => {
   assert.match(t, /Tareas · 1\/1 hechas\s+✅ Cablear cocina/); assert.match(t, /Taladro percutor/); assert.match(t, /Cable 2,5\s+50 m/);
   assert.match(t, /Notas\s+Llave en el bar de abajo/); assert.match(t, /📅 [A-ZÁÉÍÓÚ][a-záéíóú]+, \d+ de [a-z]+/); assert.match(t, /Escribir a Prueba SL/);
   assert.equal(await pg.getAttribute('a:has-text("Cómo llegar")', 'href'), 'https://www.google.com/maps/dir/?api=1&destination=C%2F%20Inventada%207');
-  assert.equal(await pg.locator('input,button:not(.btn)').count(), 0, 'no se puede tocar nada');
+  assert.equal(await pg.locator('#fp #ph').count(), 1, 'tiene el parte para rellenar');
   assert.deepEqual(errs, []); await pg.close();
   assert.deepEqual(app.errores, []);
 });

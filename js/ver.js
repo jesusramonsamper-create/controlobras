@@ -3,6 +3,7 @@
 (function () {
   const C = typeof FB_CONFIG !== 'undefined' ? FB_CONFIG : {},
     tok = (/[#&]t=([A-Za-z0-9]{16,64})/.exec(location.hash) || [])[1],
+    aTok = (/[#&]a=([A-Za-z0-9]{16,64})/.exec(location.hash) || [])[1],
     V = document.getElementById('v');
   const BASE = C.emu ? 'http://127.0.0.1:8080/v1' : 'https://firestore.googleapis.com/v1',
     DB = 'projects/' + C.projectId + '/databases/(default)/documents',
@@ -30,8 +31,8 @@
   const fDia = ms =>
     new Date(ms).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
   const msg = (h, cl) => `<div class="st ${cl || 'in'}">${h}</div>`;
-  async function leer() {
-    const r = await fetch(BASE + '/' + NAME + KEY, { cache: 'no-store' });
+  async function leer(nm) {
+    const r = await fetch(BASE + '/' + (nm || NAME) + KEY, { cache: 'no-store' });
     if (r.status === 404) return null;
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const j = await r.json(),
@@ -39,9 +40,9 @@
     Object.entries(j.fields || {}).forEach(([k, v]) => (D[k] = val(v)));
     return D;
   }
-  async function commit(fields, mask, tr) {
+  async function commit(fields, mask, tr, nm) {
     const w = {
-      update: { name: NAME, fields: fields || {} },
+      update: { name: nm || NAME, fields: fields || {} },
       updateMask: { fieldPaths: mask || [] },
       updateTransforms: tr,
       currentDocument: { exists: true }
@@ -136,72 +137,388 @@
       conf: cf && tipo === 'pt' ? { n: '', f: '', s: null, w: 600, h: 240, ok: false } : null
     };
   }
-  /* orden de trabajo para un ayudante: solo lectura, se recarga sola cada minuto */
+  /* ---------- ayudante ----------
+     ver.html#a=TOKEN: su página con las órdenes que le has mandado (documento pub tipo 'ay').
+     ver.html#t=ORDEN&a=TOKEN: una orden; al terminar rellena el parte (tareas, horas en total, material gastado,
+     nota y, si hace falta, la firma del cliente) y lo envía: se guarda en el campo rep de la orden, que solo se
+     puede cambiar mientras el dueño no lo haya aceptado (repOk). */
+  const AYN = aTok ? DB + '/pub/' + aTok : '';
+  addEventListener('hashchange', () => location.reload());
+  const T_ = (v, n) => String(v == null ? '' : v).slice(0, n || 2000),
+    A_ = (v, n) => (Array.isArray(v) ? v.slice(0, n || 300) : []),
+    num = v => Math.max(0, Math.min(99999, Math.round((+String(v).replace(',', '.') || 0) * 100) / 100)),
+    cap = x => x.replace(/^./, c => c.toUpperCase()),
+    diaL = f =>
+      f
+        ? cap(
+            new Date(f + 'T12:00').toLocaleDateString('es-ES', {
+              weekday: 'long',
+              day: 'numeric',
+              month: 'long'
+            })
+          )
+        : '',
+    hoyS = () => {
+      const d = new Date();
+      return (
+        d.getFullYear() +
+        '-' +
+        String(d.getMonth() + 1).padStart(2, '0') +
+        '-' +
+        String(d.getDate()).padStart(2, '0')
+      );
+    },
+    masD = (f, n) => {
+      const d = new Date(f + 'T12:00');
+      d.setDate(d.getDate() + n);
+      return (
+        d.getFullYear() +
+        '-' +
+        String(d.getMonth() + 1).padStart(2, '0') +
+        '-' +
+        String(d.getDate()).padStart(2, '0')
+      );
+    };
+  function parseRep(x) {
+    try {
+      const r = JSON.parse(x || 'null');
+      if (!r) return null;
+      return {
+        h: num(r.h),
+        tar: A_(r.tar).map(v => (v ? 1 : 0)),
+        mats: A_(r.mats, 100).map(m => [
+          m && m[0] != null && m[0] !== '' ? T_(m[0], 30) : null,
+          T_(m && m[1], 120),
+          num(m && m[2]),
+          T_(m && m[3], 12)
+        ]),
+        nota: T_(r.nota, 1500),
+        fir: r.fir && Array.isArray(r.fir.s) ? { n: T_(r.fir.n, 80), s: r.fir.s } : null
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+  /* página del ayudante: sus órdenes por días */
+  async function cargaAy() {
+    let a;
+    try {
+      a = await leer(AYN);
+    } catch (_) {
+      V.innerHTML = msg('No se ha podido cargar. Comprueba la conexión y vuelve a abrir el enlace.', 'ko');
+      return;
+    }
+    if (!a || a.tipo !== 'ay' || a.anulado || Date.now() >= a.vence) {
+      V.innerHTML = msg('Este enlace ya no está disponible. Pide uno nuevo.', 'ko');
+      return;
+    }
+    let j = {};
+    try {
+      j = JSON.parse(a.d || '{}');
+    } catch (_) {}
+    const emp = T_((j.e || {}).nombre, 80),
+      O = A_(j.ords, 60).filter(o => o && /^[A-Za-z0-9]{16,64}$/.test(o.t));
+    document.title = 'Mis órdenes · ' + T_(j.nom, 60);
+    /* estado de cada orden (parte enviado / aceptado) */
+    const est = await Promise.all(
+      O.map(o =>
+        leer(DB + '/pub/' + o.t)
+          .then(d =>
+            d && !d.anulado ? { rep: !!d.rep, ok: !!d.repOk, hecho: /"hecho":1/.test(d.d || '') } : null
+          )
+          .catch(() => ({}))
+      )
+    );
+    const td = hoyS(),
+      L = O.map((o, i) => ({ ...o, e: est[i] })).filter(o => o.e),
+      it = o =>
+        `<a class="card" style="display:block;text-decoration:none;color:inherit" href="#t=${o.t}&a=${aTok}"><div class="row"><b>${esc(T_(o.obra, 120))}</b>${o.e.ok ? '<span class="tag" style="color:#059669">✅ Aceptado</span>' : o.e.rep ? '<span class="tag" style="color:#0369a1">📤 Parte enviado</span>' : ''}</div><div class="m">${esc(diaL(o.f))}${o.hor ? ' · ' + esc(T_(o.hor, 40)) : ''}</div>${o.dir ? `<div class="m">📍 ${esc(T_(o.dir, 200))}</div>` : ''}</a>`,
+      sec = (t, A) =>
+        A.length ? `<h3 style="margin:18px 0 4px">${t} · ${A.length}</h3>${A.map(it).join('')}` : '',
+      pend = L.filter(o => !o.e.ok),
+      hechas = L.filter(o => o.e.ok);
+    V.innerHTML = `<div class="card"><div class="m">${emp ? esc(emp) + ' · ' : ''}MIS ÓRDENES DE TRABAJO</div><b style="font-size:20px">Hola, ${esc(T_(j.nom, 60))}</b><p class="m" style="margin:6px 0 0">Aquí tienes las órdenes que te mandan. Toca una para verla y, al terminar, envía tu parte con las horas y el material.</p><p class="m" style="margin:6px 0 0">📌 Guarda esta página en la pantalla de inicio (menú del navegador → «Añadir a pantalla de inicio»).</p></div>
+ ${sec(
+   '⚠️ Atrasadas',
+   pend.filter(o => o.f < td)
+ )}${sec(
+   'Hoy',
+   pend.filter(o => o.f === td)
+ )}${sec(
+   'Mañana',
+   pend.filter(o => o.f === masD(td, 1))
+ )}${sec(
+   'Próximas',
+   pend.filter(o => o.f > masD(td, 1))
+ )}
+ ${pend.length ? '' : '<p class="m" style="text-align:center;margin-top:20px">No tienes órdenes pendientes.</p>'}${hechas.length ? sec('✅ Aceptadas', hechas.slice(0, 15)) : ''}<p class="nota">Esta página se actualiza sola.</p>`;
+    if (!dueno) {
+      let ya = false;
+      try {
+        ya = sessionStorage.getItem('v_' + aTok) === '1';
+        sessionStorage.setItem('v_' + aTok, '1');
+      } catch (_) {}
+      if (!ya) commit({}, [], [mas1('vistas'), ahora('ultVista')], AYN).catch(() => {});
+    }
+    clearTimeout(otT);
+    otT = setTimeout(() => {
+      if (!document.hidden) cargaAy();
+    }, 60000);
+  }
+  /* orden de trabajo: la ve el ayudante y rellena su parte */
   let otT = null,
-    otVis = false;
-  function pintaOt(d) {
+    otVis = false,
+    otEd = false;
+  function pintaOt(d, ay) {
     let t, e;
     try {
       const j = JSON.parse(d.d || '{}');
       e = j.e || {};
-      const S_ = v => String(v == null ? '' : v).slice(0, 2000),
-        A_ = v => (Array.isArray(v) ? v.slice(0, 300) : []);
       t = {
-        obra: S_(j.obra),
-        desc: S_(j.desc),
-        dir: S_(j.dir),
-        tel: S_(j.tel).replace(/[^\d+ ]/g, ''),
+        obra: T_(j.obra),
+        desc: T_(j.desc),
+        dir: T_(j.dir),
+        tel: T_(j.tel).replace(/[^\d+ ]/g, ''),
         f: /^\d{4}-\d{2}-\d{2}$/.test(j.f) ? j.f : '',
-        hor: S_(j.hor),
-        quien: S_(j.quien),
-        nota: S_(j.nota),
+        hor: T_(j.hor),
+        quien: T_(j.quien),
+        nota: T_(j.nota),
         hecho: !!j.hecho,
-        tar: A_(j.tar).map(x => [S_(x && x[0]), !!(x && x[1])]),
-        herr: A_(j.herr).map(S_),
-        mats: A_(j.mats).map(m => [S_(m && m[0]), S_(m && m[1]).replace('.', ','), S_(m && m[2])])
+        tar: A_(j.tar).map(x => [T_(x && x[0]), !!(x && x[1])]),
+        herr: A_(j.herr).map(x => T_(x)),
+        mats: A_(j.mats).map(m => [
+          T_(m && m[0]),
+          num(m && m[1]),
+          T_(m && m[2], 12),
+          m && m[3] != null ? T_(m[3], 30) : null
+        ])
       };
     } catch (_) {
       V.innerHTML = msg('La orden no se puede mostrar.', 'ko');
       return;
     }
+    let stock = [];
+    try {
+      stock =
+        ay && ay.d
+          ? A_(JSON.parse(ay.d).st, 3000).map(x => [T_(x && x[0], 30), T_(x && x[1], 120), T_(x && x[2], 12)])
+          : [];
+    } catch (_) {}
     const emp = String(e.nombre || '').slice(0, 80) || 'el electricista',
       etel = String(e.tel || '').replace(/\D/g, ''),
       wa = etel ? 'https://wa.me/' + (etel.length === 9 ? '34' : '') + etel : '',
-      dia = t.f
-        ? new Date(t.f + 'T12:00').toLocaleDateString('es-ES', {
-            weekday: 'long',
-            day: 'numeric',
-            month: 'long'
-          })
-        : '',
       vivo = !d.anulado && Date.now() < d.vence,
+      rep = parseRep(d.rep),
       li = (L, fm) => L.map(x => `<div class="ln" style="align-items:center">${fm(x)}</div>`).join(''),
       n = t.tar.length,
-      h = t.tar.filter(x => x[1]).length;
+      h = t.tar.filter(x => x[1]).length,
+      volver = aTok
+        ? `<p style="margin:0 0 8px"><a class="btn" href="#a=${aTok}" style="text-decoration:none">← Mis órdenes</a></p>`
+        : '';
     document.title = 'Orden de trabajo · ' + t.obra;
     if (!vivo) {
-      V.innerHTML = msg('Este enlace ya no está disponible. Pregunta a ' + esc(emp) + '.', 'ko');
+      V.innerHTML = volver + msg('Este enlace ya no está disponible. Pregunta a ' + esc(emp) + '.', 'ko');
       return;
     }
-    V.innerHTML = `${t.hecho ? msg('✅ Esta orden ya está terminada.', 'ok') : ''}<div class="card"><div class="m">ORDEN DE TRABAJO${emp ? ' · ' + esc(emp) : ''}</div><b style="font-size:20px">${esc(t.obra)}</b>${t.desc ? `<div>${esc(t.desc)}</div>` : ''}
- <p style="margin:10px 0 0;font-size:17px">📅 <b>${esc(dia.replace(/^./, c => c.toUpperCase()))}</b>${t.hor ? '<br>🕘 ' + esc(t.hor) : ''}</p>
+    const enviado = rep
+      ? msg(
+          d.repOk
+            ? '✅ Tu parte está aceptado. ¡Gracias!'
+            : '📤 Parte enviado' +
+                (d.fRep
+                  ? ' el ' + fDia(d.fRep) + ' a las ' + new Date(d.fRep).toTimeString().slice(0, 5)
+                  : '') +
+                '. Lo revisará ' +
+                esc(emp) +
+                '. Si te has equivocado, puedes cambiarlo y volver a enviarlo.',
+          d.repOk ? 'ok' : 'in'
+        )
+      : '';
+    V.innerHTML = `${volver}${t.hecho && !rep ? msg('✅ Esta orden ya está terminada.', 'ok') : ''}${enviado}<div class="card"><div class="m">ORDEN DE TRABAJO${emp ? ' · ' + esc(emp) : ''}</div><b style="font-size:20px">${esc(t.obra)}</b>${t.desc ? `<div>${esc(t.desc)}</div>` : ''}
+ <p style="margin:10px 0 0;font-size:17px">📅 <b>${esc(diaL(t.f))}</b>${t.hor ? '<br>🕘 ' + esc(t.hor) : ''}</p>
  ${t.dir ? `<p style="margin:8px 0 0">📍 ${esc(t.dir)}</p>` : ''}${t.quien ? `<p class="m" style="margin:6px 0 0">👷 ${esc(t.quien)}</p>` : ''}
  <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">${t.dir ? `<a class="btn p" style="flex:1;text-decoration:none;text-align:center" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(t.dir)}">🗺️ Cómo llegar</a>` : ''}${t.tel ? `<a class="btn" style="flex:1;text-decoration:none;text-align:center" href="tel:${esc(t.tel.replace(/ /g, ''))}">📞 Llamar al cliente</a>` : ''}</div></div>
  ${t.nota ? `<div class="card"><b>📝 Notas</b><p style="margin:6px 0 0;white-space:pre-wrap">${esc(t.nota)}</p></div>` : ''}
  <div class="card"><b>📝 Tareas</b>${n ? `<span class="m"> · ${h}/${n} hechas</span>` : ''}${li(t.tar, x => `<span style="${x[1] ? 'text-decoration:line-through;color:var(--m)' : ''}">${x[1] ? '✅' : '⬜'} ${esc(x[0])}</span>`) || '<p class="m">Sin tareas</p>'}</div>
  <div class="card"><b>🔧 Herramientas a llevar</b>${li(t.herr, x => `<span>${esc(x)}</span>`) || '<p class="m">Ninguna</p>'}</div>
- <div class="card"><b>📦 Material a llevar</b>${li(t.mats, m => `<span>${esc(m[0])}</span><b>${esc(m[1])}${m[2] ? ' ' + esc(m[2]) : ''}</b>`) || '<p class="m">Ninguno</p>'}</div>
+ <div class="card"><b>📦 Material a llevar</b>${li(t.mats, m => `<span>${esc(m[0])}</span><b>${esc(String(m[1]).replace('.', ','))}${m[2] ? ' ' + esc(m[2]) : ''}</b>`) || '<p class="m">Ninguno</p>'}</div>
+ <div id="parte"></div>
  ${wa ? `<p style="text-align:center;margin-top:14px"><a class="btn ok" href="${esc(wa)}" target="_blank" rel="noopener" style="text-decoration:none">💬 Escribir a ${esc(emp)}</a></p>` : ''}<p class="nota">Esta orden se actualiza sola si hay cambios.</p>`;
+    if (!d.repOk) {
+      if (rep && !otEd) {
+        const P = document.getElementById('parte');
+        P.innerHTML = `<div class="card"><b>📋 Tu parte</b><p style="margin:6px 0 0">⏱️ ${esc(String(rep.h).replace('.', ','))} h${rep.mats.length ? ' · 📦 ' + rep.mats.length + ' material(es)' : ''}${rep.fir ? ' · ✍️ firmado por ' + esc(rep.fir.n) : ''}</p><button class="btn big" id="bed" type="button">✏️ Cambiar el parte</button></div>`;
+        document.getElementById('bed').onclick = () => {
+          otEd = true;
+          pintaOt(d, ay);
+          document.getElementById('parte').scrollIntoView();
+        };
+      } else formParte(d, t, rep, stock, emp, () => carga(true));
+    }
     if (!otVis) {
       otVis = true;
       document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) carga(true);
+        if (!document.hidden && !otEd) carga(true);
       });
     }
     clearTimeout(otT);
     otT = setTimeout(() => {
-      if (!document.hidden) carga(true);
+      if (!document.hidden && !otEd) carga(true);
     }, 60000);
+  }
+  /* el parte del ayudante: tareas hechas, horas en total, material gastado, nota y firma del cliente si hace falta */
+  function formParte(d, t, rep, stock, emp, listo) {
+    const P = document.getElementById('parte'),
+      M = rep
+        ? rep.mats.map(m => ({ mid: m[0], nom: m[1], cant: m[2], u: m[3] }))
+        : t.mats.map(m => ({ mid: m[3], nom: m[0], cant: m[1], u: m[2] })),
+      tar = t.tar.map((x, i) => (rep ? !!rep.tar[i] : x[1]));
+    let fir = null;
+    /* mientras lo rellena no se recarga la página sola */
+    P.oninput = P.onchange = P.onpointerdown = () => (otEd = true);
+    const pinta = () => {
+      P.innerHTML = `<div class="card" id="fp"><b style="font-size:18px">📋 Parte de trabajo</b><p class="m" style="margin:4px 0 0">Rellénalo al terminar y pulsa «Enviar parte».</p>
+ ${t.tar.length ? `<label>Tareas que has hecho</label>${t.tar.map((x, i) => `<label class="ck"><input type="checkbox" data-t="${i}" ${tar[i] ? 'checked' : ''}> <span>${esc(x[0])}</span></label>`).join('')}` : ''}
+ <label for="ph">Horas trabajadas en total</label><input type="text" inputmode="decimal" id="ph" placeholder="Ej: 6,5" value="${rep && rep.h ? esc(String(rep.h).replace('.', ',')) : ''}">
+ <label>Material que has gastado</label><p class="m" style="margin:0 0 6px">Pon lo que has usado de verdad (0 si no lo usaste).</p>
+ <div id="pml">${M.map((m, i) => `<div class="ln" style="align-items:center;gap:8px"><span style="flex:1">${esc(m.nom)}</span><input type="text" inputmode="decimal" data-m="${i}" value="${esc(String(m.cant).replace('.', ','))}" style="width:80px;padding:8px;border:1px solid var(--b);border-radius:8px;font-size:16px;text-align:center" aria-label="Cantidad de ${esc(m.nom)}"><span class="m" style="width:28px">${esc(m.u)}</span></div>`).join('') || '<p class="m">Nada todavía.</p>'}</div>
+ <div style="display:flex;gap:8px;margin-top:8px"><input type="text" id="pmn" list="pst" placeholder="${stock.length ? 'Otro material (busca o escribe)' : 'Otro material'}" style="flex:1;padding:10px;border:1px solid var(--b);border-radius:10px;font-size:16px"><input type="text" inputmode="decimal" id="pmc" placeholder="Cant." style="width:70px;padding:10px;border:1px solid var(--b);border-radius:10px;font-size:16px"><button class="btn" type="button" id="pma">Añadir</button></div>
+ <datalist id="pst">${stock.map(x => `<option value="${esc(x[1])}"></option>`).join('')}</datalist>
+ <label for="pn">Notas (opcional)</label><textarea id="pn" rows="3" style="width:100%;padding:10px;border:1px solid var(--b);border-radius:10px;font:inherit;box-sizing:border-box">${esc(rep ? rep.nota : '')}</textarea>
+ <label class="ck"><input type="checkbox" id="pfk" ${fir || (rep && rep.fir) ? 'checked' : ''}> <span>✍️ Que firme el cliente (solo si hace falta)</span></label><div id="pfw"></div>
+ <button class="btn ok big" id="pen" type="button">📤 Enviar parte</button></div>`;
+      const q = id => document.getElementById(id);
+      P.querySelectorAll('[data-t]').forEach(c => (c.onchange = () => (tar[+c.dataset.t] = c.checked)));
+      P.querySelectorAll('[data-m]').forEach(c => (c.oninput = () => (M[+c.dataset.m].cant = num(c.value))));
+      q('pma').onclick = () => {
+        const nm = q('pmn').value.trim(),
+          c = num(q('pmc').value || 1);
+        if (!nm) return;
+        const s = stock.find(x => x[1].toLowerCase() === nm.toLowerCase());
+        M.push({ mid: s ? s[0] : null, nom: s ? s[1] : nm, cant: c, u: s ? s[2] : '' });
+        guarda();
+        pinta();
+      };
+      const fw = q('pfw'),
+        pfk = q('pfk');
+      const firma = () => {
+        if (!pfk.checked) {
+          fw.innerHTML = '';
+          fir = null;
+          return;
+        }
+        fw.innerHTML = `<label for="fn2">Nombre de quien firma</label><input type="text" id="fn2" maxlength="80" value="${esc((fir && fir.n) || (rep && rep.fir && rep.fir.n) || '')}"><canvas id="fc2" width="600" height="240"></canvas><button class="btn" id="bl2" type="button" style="margin-top:8px">🧽 Borrar firma</button>`;
+        fir = fir || { n: '', s: rep && rep.fir ? rep.fir.s : [] };
+        pad(q('fc2'), q('bl2'), fir);
+        q('fn2').oninput = e => (fir.n = e.target.value);
+      };
+      pfk.onchange = firma;
+      firma();
+      const guarda = () => {
+        rep = rep || {};
+        rep.h = num(q('ph').value);
+        rep.nota = q('pn').value;
+      };
+      const er = m => {
+        const x = document.createElement('div');
+        x.innerHTML = msg(m, 'ko');
+        q('pen').after(x.firstChild);
+        setTimeout(() => {
+          const y = q('pen').nextSibling;
+          if (y && y.classList && y.classList.contains('st')) y.remove();
+        }, 5000);
+      };
+      q('pen').onclick = async () => {
+        const hh = num(q('ph').value);
+        if (!(hh > 0)) return er('Pon las horas trabajadas');
+        if (pfk.checked) {
+          if (!fir || String(fir.n).trim().length < 2) return er('Pon el nombre de quien firma');
+          if (!fir.s.length) return er('Falta la firma del cliente');
+        }
+        const r = {
+          v: 1,
+          h: hh,
+          tar: tar.map(x => (x ? 1 : 0)),
+          mats: M.filter(m => m.cant > 0).map(m => [m.mid, m.nom, m.cant, m.u]),
+          nota: q('pn').value.trim().slice(0, 1500),
+          fir: pfk.checked ? { n: fir.n.trim().slice(0, 80), s: fir.s } : null
+        };
+        const b = q('pen');
+        b.disabled = true;
+        b.textContent = 'Enviando…';
+        try {
+          await commit({ rep: { stringValue: JSON.stringify(r) } }, ['rep'], [ahora('fRep')]);
+          otEd = false;
+          listo();
+        } catch (_) {
+          b.disabled = false;
+          b.textContent = '📤 Enviar parte';
+          er('No se ha podido enviar. Comprueba la conexión y vuelve a intentarlo.');
+        }
+      };
+    };
+    pinta();
+  }
+  /* recuadro de firma con el dedo: guarda los trazos en F.s */
+  function pad(cv, bl, F) {
+    let cur = null;
+    const cx = cv.getContext('2d'),
+      draw = () => {
+        cx.clearRect(0, 0, 600, 240);
+        cx.strokeStyle = '#cbd5e1';
+        cx.lineWidth = 1;
+        cx.beginPath();
+        cx.moveTo(30, 200);
+        cx.lineTo(570, 200);
+        cx.stroke();
+        cx.strokeStyle = '#111';
+        cx.lineWidth = 3;
+        cx.lineCap = 'round';
+        cx.lineJoin = 'round';
+        [...F.s, ...(cur ? [cur] : [])].forEach(a => {
+          if (!a.length) return;
+          cx.beginPath();
+          cx.moveTo(a[0][0], a[0][1]);
+          if (a.length === 1) cx.lineTo(a[0][0] + 0.1, a[0][1]);
+          a.slice(1).forEach(q => cx.lineTo(q[0], q[1]));
+          cx.stroke();
+        });
+      },
+      pt = e => {
+        const r = cv.getBoundingClientRect();
+        return [
+          Math.round(((e.clientX - r.left) * 600) / r.width),
+          Math.round(((e.clientY - r.top) * 240) / r.height)
+        ];
+      };
+    cv.onpointerdown = e => {
+      e.preventDefault();
+      cv.setPointerCapture(e.pointerId);
+      cur = [pt(e)];
+      draw();
+    };
+    cv.onpointermove = e => {
+      if (!cur) return;
+      const q = pt(e),
+        l = cur[cur.length - 1];
+      if (Math.abs(q[0] - l[0]) + Math.abs(q[1] - l[1]) >= 2) {
+        cur.push(q);
+        draw();
+      }
+    };
+    cv.onpointerup = cv.onpointercancel = () => {
+      if (cur) {
+        F.s.push(cur);
+        cur = null;
+        draw();
+      }
+    };
+    bl.onclick = () => {
+      F.s = [];
+      cur = null;
+      draw();
+    };
+    draw();
   }
   function pinta(d) {
     if (d.tipo === 'ot') return pintaOt(d);
@@ -391,13 +708,20 @@
   }
   async function carga(sinVista) {
     try {
+      if (!tok && aTok && C.projectId) return cargaAy();
       if (!tok || !C.projectId) throw 0;
       const d = await leer();
       if (!d) {
         V.innerHTML = msg('Este enlace no existe o ya no está disponible.', 'ko');
         return;
       }
-      pinta(d);
+      if (d.tipo === 'ot' && aTok) {
+        let ay = null;
+        try {
+          ay = await leer(AYN);
+        } catch (_) {}
+        pintaOt(d, ay);
+      } else pinta(d);
       if (!sinVista && !dueno) {
         let ya = false;
         try {

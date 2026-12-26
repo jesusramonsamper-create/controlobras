@@ -46,13 +46,13 @@ function ptCab(p) {
     X = p.lnk && typeof PUB !== 'undefined' && PUB[p.lnk];
   return `<div class="card" id="pt-cab" style="margin-top:10px"><div class="row"><b style="font-size:17px">${esc(ptNom(p))}</b>${hecho ? '<span class="tag" style="color:#34d399">✅ Cerrada</span>' : '<span class="tag">Pendiente</span>'}</div>
  <p style="margin:6px 0 0">📅 <b>${esc(ptDiaTxt(p.f).replace(/^./, c => c.toUpperCase()))}</b>${hor ? ' · ' + esc(hor) : ''}</p>
- ${o && o.dir ? `<p class="m" style="margin:4px 0 0">📍 ${esc(o.dir)}</p>` : ''}${p.quien ? `<p class="m" style="margin:4px 0 0">👷 ${esc(p.quien)}</p>` : ''}
+ ${o && o.dir ? `<p class="m" style="margin:4px 0 0">📍 ${esc(o.dir)}</p>` : ''}${p.quien && !(typeof ptAsigHtml === 'function' && ptAsigHtml(p)) ? `<p class="m" style="margin:4px 0 0">👷 ${esc(p.quien)}</p>` : ''}
  <div style="display:flex;gap:8px;margin-top:10px">${tel ? `<a class="btn" style="flex:1;text-decoration:none;text-align:center" href="tel:${esc(tel)}">📞 Llamar</a><button class="btn" style="flex:1" onclick="waOpen('${esc(tel)}','')">💬 WhatsApp</button>` : ''}${o && o.dir ? `<button class="btn" style="flex:1" onclick="ptMaps(${p.id})">🗺️ Cómo llegar</button>` : ''}</div>
  <div class="bar" style="margin-top:12px"><i style="width:${n ? Math.round((d / n) * 100) : 0}%"></i></div><span class="m">${d}/${n} tareas hechas</span>${!hecho && c.n ? ` · <span style="color:${c.ok === c.n ? '#34d399' : '#fbbf24'}">🚚 ${c.ok === c.n ? 'todo cargado' : 'cargado ' + c.ok + '/' + c.n}</span>` : ''}
  ${hecho && p.cierre ? `<p class="m" style="margin:6px 0 0">Cerrada el ${esc(fD(p.cierre.f))}${p.cierre.h ? ' · ' + p.cierre.h + ' h' : ''}</p>` : ''}
  <label for="pt-nota" style="display:block;margin-top:12px">📝 Notas</label><textarea id="pt-nota" rows="2" style="width:100%;box-sizing:border-box;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--b);background:var(--bg,transparent);color:inherit;margin-top:4px" placeholder="Lo que tengas que recordar de esta obra…" onchange="ptNota(${p.id},this.value)">${esc(p.nota || '')}</textarea>
  <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">${o && typeof fotBtn === 'function' ? fotBtn('o', o.id).replace('class="btn"', 'class="btn" style="flex:1"') : ''}<button class="btn" style="flex:1" onclick="ptEnviar(${p.id})">📤 Enviar a un ayudante</button></div>
- ${p.env ? ptVisHtml(p, X) : ''}</div>`;
+ ${typeof ptAsigHtml === 'function' ? ptAsigHtml(p) : ''}${p.env ? ptVisHtml(p, X) : ''}</div>${typeof ptRepCard === 'function' ? ptRepCard(p) : ''}`;
 }
 /* cuándo ha abierto el enlace el ayudante: el número de veces lo cuenta el enlace; las horas las va apuntando la
    app cada vez que se entera (p.env.vis), así que si la app estaba cerrada puede faltar alguna hora intermedia */
@@ -85,6 +85,7 @@ function ptVisSync() {
     }
   });
   if (ch) save();
+  if (typeof ptRepSync === 'function') ptRepSync();
 }
 /* lo que ve el ayudante (también sirve de texto para WhatsApp) */
 function ptPubDoc(p) {
@@ -102,7 +103,7 @@ function ptPubDoc(p) {
     hecho: p.estado === 'hecho' ? 1 : 0,
     tar: p.tareas.map(x => [x.t, x.ok ? 1 : 0]),
     herr: p.herr.map(x => x.nom),
-    mats: p.mats.map(m => [m.nom, m.cant, m.u || ''])
+    mats: p.mats.map(m => [m.nom, m.cant, m.u || '', m.mid || null])
   };
 }
 function ptTxt(p, url) {
@@ -166,6 +167,7 @@ function ptEnviar(pid) {
     const o = p.env || {};
     p.env = { ...x, f: lhoy(), nv: o.nv || 0, vis: o.vis || [] };
     if (!p.quien && x.a) p.quien = x.a;
+    if (x.id && !p.ay) p.ay = x.id;
     save();
     render();
   };
@@ -264,6 +266,14 @@ function ptPubAuto() {
     (S.partes || []).forEach(p => {
       if (!p.lnk || !PUB[p.lnk] || PUB[p.lnk].tipo !== 'ot') return;
       if (JSON.stringify(ptPubDoc(p)) !== p.lnkH) ptPublica(p).catch(e => console.warn('orden', e));
+    });
+    (typeof AY === 'function' ? AY() : []).forEach(a => {
+      if (!a.lnk || !PUB[a.lnk] || PUB[a.lnk].tipo !== 'ay') return;
+      const sinEnlace = (S.partes || []).some(
+        p => p.ay == a.id && p.estado !== 'hecho' && (!p.lnk || !PUB[p.lnk])
+      );
+      if (sinEnlace || JSON.stringify(ayDoc(a)) !== a.lnkH)
+        ayPublica(a).catch(e => console.warn('ayudante', e));
     });
   }, 1500);
 }

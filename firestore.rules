@@ -5,7 +5,7 @@ service cloud.firestore {
     match /users/{uid}/{doc=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
-    // Enlaces públicos (presupuesto para aceptar, parte para firmar).
+    // Enlaces públicos (presupuesto para aceptar, parte para firmar, orden y página del ayudante).
     // Los crea el dueño; quien tiene el enlace solo puede leerlo, sumar 1 vista o 1 descarga,
     // y aceptar/firmar UNA vez mientras esté vigente.
     match /pub/{tok} {
@@ -26,7 +26,12 @@ service cloud.firestore {
             && nuevo().estado == 'aceptado' && nombreOk() && nuevo().fAcep == request.time)
         || (resource.data.tipo == 'pt' && vigente() && cambia(['estado', 'nombre', 'fAcep', 'firma'])
             && nuevo().estado == 'firmado' && nombreOk() && nuevo().fAcep == request.time
-            && nuevo().firma is string && nuevo().firma.size() > 10 && nuevo().firma.size() < 200000);
+            && nuevo().firma is string && nuevo().firma.size() > 10 && nuevo().firma.size() < 200000)
+        // orden de trabajo: el ayudante envía (o corrige) su parte mientras el dueño no lo haya aceptado
+        || (resource.data.tipo == 'ot' && resource.data.anulado == false && request.time < resource.data.vence
+            && resource.data.get('repOk', false) == false && cambia(['rep', 'fRep'])
+            && nuevo().rep is string && nuevo().rep.size() > 2 && nuevo().rep.size() < 300000
+            && nuevo().fRep == request.time);
     }
   }
 }

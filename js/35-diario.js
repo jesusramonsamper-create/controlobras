@@ -1124,7 +1124,7 @@ function rDiario() {
    AY()
      .map(
        a =>
-         `<div class="ln" style="align-items:center"><span>${esc(a.nom)}<br><span class="m">Le pagas ${f(a.ch || 0)}/h + IVA ${a.iva ?? 21} % · cobras ${f(a.ph || 0)}/h</span><br><span style="color:${ayDebe(a.id) > 0 ? '#fbbf24' : '#34d399'};font-size:14px">${ayDebe(a.id) > 0 ? 'Le debes ' + f(ayDebe(a.id)) : 'Al día'}</span></span><span><button class="btn p" onclick="fAyCuenta(${a.id})">Cuenta</button><button class="btn" onclick="fAyud(${a.id},render)" aria-label="Editar ${esc(a.nom)}">✏️</button><button class="btn ko" onclick="delAyud(${a.id})" aria-label="Borrar ${esc(a.nom)}">🗑️</button></span></div>`
+         `<div class="ln" style="align-items:center"><span>${esc(a.nom)}<br><span class="m">Le pagas ${f(a.ch || 0)}/h + IVA ${a.iva ?? 21} % · cobras ${f(a.ph || 0)}/h</span><br><span style="color:${ayDebe(a.id) > 0 ? '#fbbf24' : '#34d399'};font-size:14px">${ayDebe(a.id) > 0 ? 'Le debes ' + f(ayDebe(a.id)) : 'Al día'}</span></span><span><button class="btn" onclick="ayEnlace(${a.id})" aria-label="Página de ${esc(a.nom)}">📲${a.lnk ? '' : ' Enlace'}</button><button class="btn p" onclick="fAyCuenta(${a.id})">Cuenta</button><button class="btn" onclick="fAyud(${a.id},render)" aria-label="Editar ${esc(a.nom)}">✏️</button><button class="btn ko" onclick="delAyud(${a.id})" aria-label="Borrar ${esc(a.nom)}">🗑️</button></span></div>`
      )
      .join('') ||
    '<p class="m" style="margin:6px 0 0">Si un día te ayuda alguien, añádelo aquí y en «Apuntar el día» le pones sus horas. Lo que le pagas se resta en el balance y la rentabilidad.</p>'
