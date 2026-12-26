@@ -95,7 +95,6 @@ function cntH(k) {
       n(S.obras.filter(o => o.rep && o.rt === 'pres' && act(o))),
     rsp: 'En curso: ' + n(S.obras.filter(o => o.rep && o.rt === 'adm' && act(o))),
     cv: 'Máquinas: ' + n(S.maq.filter(m => m.kind === 'own')),
-    pdt: 'Sin fecha: ' + n(pdSin()),
     agenda: 'Hoy: ' + n(evs(lhoy()).filter(e => !e.ok)),
     diario: (() => {
       const h = r2(S.horas.filter(x => x.f === lhoy()).reduce((a, x) => a + x.h, 0));
@@ -159,7 +158,6 @@ const HUB = {
     'rep',
     'rsp',
     'cv',
-    'pdt',
     'agenda',
     'diario',
     'emc',
@@ -203,7 +201,6 @@ Object.assign(IC, { calc: '🧮', fijos: '🔁', veh: '🚐', hucha: '🐷' });
 Object.assign(PAR, { fijos: 'gastos', veh: 'gastos', hucha: 'gastos' });
 Object.assign(NM, {
   diario: 'Diario de trabajo',
-  pdt: 'Cosas pendientes',
   emc: 'Empresas (por horas)',
   pcl: 'Partes para cliente',
   pend: 'Pendientes y órdenes',
@@ -222,7 +219,6 @@ Object.assign(NM, {
 });
 Object.assign(IC, {
   diario: '📒',
-  pdt: '🗒️',
   emc: '🏢',
   pcl: '📝',
   pend: '📋',

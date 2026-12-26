@@ -49,7 +49,6 @@ const DEF = () => ({
   herr: [],
   cont: {},
   age: [],
-  pdt: [],
   maq: [],
   clm: [],
   clr: [],
