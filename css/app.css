@@ -29,7 +29,7 @@ html[data-t=light] nav button.on{color:#0369a1;border-bottom-color:#0369a1}
 .ln:last-child{border-bottom:0}
 .bsc{width:100%;margin:8px 0;padding:10px 12px;border-radius:10px;border:1px solid var(--b);background:var(--c);color:var(--tx);font-size:16px}
 .tag{white-space:nowrap;font-size:12px;padding:3px 10px;border-radius:99px;background:var(--tg);font-weight:500}
-.menu{position:absolute;right:0;top:44px;width:240px;display:grid;gap:8px;background:var(--c);border:1px solid var(--b);border-radius:14px;padding:12px;box-shadow:0 10px 30px #0008;z-index:6}
+.menu{position:absolute;right:0;top:44px;width:240px;display:grid;gap:8px;background:var(--c);border:1px solid var(--b);border-radius:14px;padding:12px;box-shadow:0 10px 30px #0008;z-index:6;max-height:calc(100vh - 70px);max-height:calc(100dvh - 70px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 details>summary{cursor:pointer;padding:4px 0}
 header summary{list-style:none}header summary::-webkit-details-marker{display:none}
 .ln>span:first-child{min-width:0;flex:1}.ln>span:last-child{display:flex;gap:6px;align-items:center;flex-shrink:0}.ln .btn{padding:6px 10px}
