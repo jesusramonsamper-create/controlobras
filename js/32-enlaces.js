@@ -72,7 +72,11 @@ function enlEscucha() {
         });
         if (!ch) return;
         enlProcesa();
-        if (['home', 'segp', 'pres', 'rpres', 'pcl'].includes(tab) && !document.querySelector('.ov'))
+        if (typeof ptVisSync === 'function') ptVisSync();
+        if (
+          ['home', 'segp', 'pres', 'rpres', 'pcl', 'partes'].includes(tab) &&
+          !document.querySelector('.ov')
+        )
           render();
       },
       e => console.warn('pub', e)

@@ -74,7 +74,6 @@ test('4. con cuenta: manda un enlace y, si cambias la orden, se actualiza solo',
   assert.deepEqual(r.t0.tar, [['Cablear cocina', 0]]); assert.deepEqual(r.t1.tar, [['Cablear cocina', 1]]);
   assert.equal(r.t0.hor, '09:00 – 14:00'); assert.deepEqual(r.t0.mats, [['Cable 2,5', 50, 'm']]);
   assert.ok(r.vence > r.hoy);
-  assert.match(await app.page.innerText('#pt-cab'), /la ha abierto 2 veces/);
   app.doc = r.t1;
 });
 
@@ -98,5 +97,31 @@ test('5. el ayudante abre el enlace y ve la orden (solo lectura)', async () => {
   assert.equal(await pg.getAttribute('a:has-text("Cómo llegar")', 'href'), 'https://www.google.com/maps/dir/?api=1&destination=C%2F%20Inventada%207');
   assert.equal(await pg.locator('input,button:not(.btn)').count(), 0, 'no se puede tocar nada');
   assert.deepEqual(errs, []); await pg.close();
+  assert.deepEqual(app.errores, []);
+});
+
+test('6. solo el enlace: mensaje corto; y se ve cuándo la abre y cuántas veces', async () => {
+  const r = await app.run(async () => {
+    ptOpen = 501; render();
+    ptEnviar(501);
+    document.querySelector('.ov form button[data-m="solo"]').click();
+    await new Promise(r => setTimeout(r, 50));
+    const u = decodeURIComponent(window.__abierto), env = { ...ptF(501).env };
+    // el ayudante la abre dos veces
+    const tok = ptF(501).lnk, t1 = Date.now() - 3600e3, t2 = Date.now();
+    PUB[tok] = { ...PUB[tok], vistas: 1, ultVista: t1 }; ptVisSync();
+    PUB[tok] = { ...PUB[tok], vistas: 3, ultVista: t2 }; ptVisSync();
+    render();
+    return { u, env, vis: ptF(501).env.vis.length, nv: ptF(501).env.nv, cab: document.getElementById('pt-cab').innerText, toasts: __toasts.filter(t => t.startsWith('👁️')) };
+  });
+  assert.match(r.u, /^https:\/\/wa\.me\/34600000002\?text=Hola Pepe Ayudante, te paso la orden de trabajo de hoy, .*\(09:00 – 14:00\) en C\/ Inventada 7:\nfile:.*ver\.html#t=TOKENdePRUEBA1234567890ab$/);
+  assert.doesNotMatch(r.u, /Tareas:/);
+  assert.equal(r.env.solo, 1);
+  assert.equal(r.nv, 3); assert.equal(r.vis, 2);
+  assert.match(r.cab, /\(solo el enlace\)/); assert.match(r.cab, /👁️ La ha abierto 3 veces · última: .* a las \d\d:\d\d/);
+  assert.match(r.cab, /Ver cuándo/);
+  assert.equal(r.toasts.length, 2); assert.match(r.toasts[0], /Pepe Ayudante ha abierto la orden de Marta Prueba/);
+  await app.run(() => { ptOpen = null; render(); });
+  assert.match(await app.page.innerText('#m'), /👁️ 3/);
   assert.deepEqual(app.errores, []);
 });

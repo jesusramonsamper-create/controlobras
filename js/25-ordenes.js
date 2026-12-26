@@ -52,7 +52,39 @@ function ptCab(p) {
  ${hecho && p.cierre ? `<p class="m" style="margin:6px 0 0">Cerrada el ${esc(fD(p.cierre.f))}${p.cierre.h ? ' · ' + p.cierre.h + ' h' : ''}</p>` : ''}
  <label for="pt-nota" style="display:block;margin-top:12px">📝 Notas</label><textarea id="pt-nota" rows="2" style="width:100%;box-sizing:border-box;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--b);background:var(--bg,transparent);color:inherit;margin-top:4px" placeholder="Lo que tengas que recordar de esta obra…" onchange="ptNota(${p.id},this.value)">${esc(p.nota || '')}</textarea>
  <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">${o && typeof fotBtn === 'function' ? fotBtn('o', o.id).replace('class="btn"', 'class="btn" style="flex:1"') : ''}<button class="btn" style="flex:1" onclick="ptEnviar(${p.id})">📤 Enviar a un ayudante</button></div>
- ${p.env ? `<p class="m" style="margin:8px 0 0">🔗 Enviada a ${esc(p.env.a || 'un ayudante')} el ${esc(fD(p.env.f))}${X ? (X.vistas ? ' · la ha abierto ' + X.vistas + (X.vistas == 1 ? ' vez' : ' veces') + (X.ultVista ? ', la última el ' + fDH(tsMs(X.ultVista)) : '') : ' · aún no la ha abierto') : ''}. Si cambias la orden, el enlace se actualiza solo.</p>` : ''}</div>`;
+ ${p.env ? ptVisHtml(p, X) : ''}</div>`;
+}
+/* cuándo ha abierto el enlace el ayudante: el número de veces lo cuenta el enlace; las horas las va apuntando la
+   app cada vez que se entera (p.env.vis), así que si la app estaba cerrada puede faltar alguna hora intermedia */
+function ptVisHtml(p, X) {
+  const e = p.env,
+    n = X ? X.vistas || 0 : e.nv || 0,
+    V = (e.vis || []).slice().reverse(),
+    ult = X && X.ultVista ? tsMs(X.ultVista) : V[0];
+  return `<div class="chk" style="margin-top:10px;padding:10px 12px"><div>🔗 Enviada a <b>${esc(e.a || 'un ayudante')}</b> el ${esc(fD(e.f))}${e.solo ? ' (solo el enlace)' : e.txt ? ' (como texto, sin enlace)' : ''}</div>${
+    e.txt && !p.lnk
+      ? ''
+      : n
+        ? `<div style="margin-top:4px;color:#34d399"><b>👁️ La ha abierto ${n} ${n == 1 ? 'vez' : 'veces'}</b>${ult ? ' · última: ' + esc(fDH(ult)) : ''}</div>${V.length > 1 ? `<details style="margin-top:4px"><summary class="m">Ver cuándo</summary>${V.map(t => `<div class="m">• ${esc(fDH(t))}</div>`).join('')}${n > V.length ? `<div class="m">(y ${n - V.length} más mientras la app estaba cerrada)</div>` : ''}</details>` : ''}`
+        : '<div class="m" style="margin-top:4px">👁️ Aún no la ha abierto</div>'
+  }${p.lnk ? '<div class="m" style="margin-top:4px">Si cambias la orden, el enlace se actualiza solo.</div>' : ''}</div>`;
+}
+/* llega una visita nueva al enlace de una orden: se apunta la hora y se avisa */
+function ptVisSync() {
+  let ch = false;
+  (S.partes || []).forEach(p => {
+    const X = p.lnk && PUB[p.lnk];
+    if (!X || X.tipo !== 'ot' || !p.env) return;
+    const n = X.vistas || 0;
+    if (n > (p.env.nv || 0)) {
+      p.env.vis = [...(p.env.vis || []), tsMs(X.ultVista) || Date.now()].slice(-50);
+      if ((p.env.nv || 0) < n && p.env.nv != null)
+        toast('👁️ ' + (p.env.a || 'El ayudante') + ' ha abierto la orden de ' + ptNom(p));
+      p.env.nv = n;
+      ch = true;
+    }
+  });
+  if (ch) save();
 }
 /* lo que ve el ayudante (también sirve de texto para WhatsApp) */
 function ptPubDoc(p) {
@@ -106,7 +138,8 @@ function ptEnviar(pid) {
  ${A.length ? `<label>Ayudante</label><select name="a"><option value="">— Otro —</option>${A.map(a => `<option value="${a.id}"${p.env && p.env.id == a.id ? ' selected' : ''}>${esc(a.nom)}</option>`).join('')}</select>` : ''}
  <label>Nombre</label><input name="n" autocomplete="off" value="${esc((p.env && p.env.a) || p.quien || '')}">
  <label>Su teléfono (WhatsApp)</label><input name="t" type="tel" inputmode="tel" value="${esc((p.env && p.env.t) || '')}">
- <div class="acts" style="display:flex;flex-direction:column;gap:8px"><button class="btn ok">💬 Enviar el enlace por WhatsApp</button><button type="button" class="btn" data-a="txt">Enviar solo como texto (sin enlace)</button></div></form>`;
+ <div class="acts" style="display:flex;flex-direction:column;gap:8px"><button class="btn ok" data-m="todo">💬 Enviar el enlace y la orden escrita</button><button class="btn p" data-m="solo">🔗 Enviar solo el enlace</button>${navigator.clipboard ? '<button type="button" class="btn" data-a="cp">📋 Copiar el enlace (para mandarlo tú)</button>' : ''}<button type="button" class="btn" data-a="txt">Enviar solo como texto (sin enlace)</button></div>
+ <p class="m" style="margin-bottom:0">Con enlace verás aquí cuándo la abre y cuántas veces.</p></form>`;
   document.body.appendChild(ov);
   const F = ov.querySelector('form'),
     q = n => F.elements[n];
@@ -130,7 +163,8 @@ function ptEnviar(pid) {
     return { id: a ? a.id : null, a: n, t };
   };
   const marca = x => {
-    p.env = { ...x, f: lhoy() };
+    const o = p.env || {};
+    p.env = { ...x, f: lhoy(), nv: o.nv || 0, vis: o.vis || [] };
     if (!p.quien && x.a) p.quien = x.a;
     save();
     render();
@@ -141,36 +175,74 @@ function ptEnviar(pid) {
     if (!x) return;
     waOpen(x.t, (x.a ? 'Hola ' + x.a + ', ' : 'Hola, ') + 'te paso la orden de trabajo.\n\n' + ptTxt(p));
     ov.remove();
-    marca(x);
+    marca({ ...x, txt: 1 });
   };
-  F.onsubmit = async ev => {
-    ev.preventDefault();
-    const x = datos();
-    if (!x) return;
+  /* crea (o reutiliza) el enlace; null si no se puede */
+  const enlace = async () => {
     if (!ptEnlOk()) {
       ov.remove();
-      return ask(
+      ask(
         'Para mandar un enlace hace falta la sincronización activada (tu cuenta). ¿La mando como texto por WhatsApp?',
         () => {
+          const x = datos();
+          if (!x) return;
           waOpen(
             x.t,
             (x.a ? 'Hola ' + x.a + ', ' : 'Hola, ') + 'te paso la orden de trabajo.\n\n' + ptTxt(p)
           );
-          marca(x);
+          marca({ ...x, txt: 1 });
         }
       );
+      return null;
     }
     toast('Preparando el enlace…');
-    let tok;
     try {
-      tok = await ptPublica(p);
+      return enlUrl(await ptPublica(p));
     } catch (e) {
-      return toast('No se pudo crear el enlace: ' + (e.message || e), 1);
+      toast('No se pudo crear el enlace: ' + (e.message || e), 1);
+      return null;
     }
-    const url = enlUrl(tok);
-    waOpen(x.t, (x.a ? 'Hola ' + x.a + ', ' : 'Hola, ') + 'te paso la orden de trabajo.\n\n' + ptTxt(p, url));
+  };
+  const cp = ov.querySelector('[data-a="cp"]');
+  if (cp)
+    cp.onclick = async () => {
+      const n = q('n').value.trim(),
+        a = q('a') ? A.find(z => z.id == q('a').value) : null;
+      const url = await enlace();
+      if (!url) return;
+      try {
+        await navigator.clipboard.writeText(url);
+        toast('Enlace copiado: pégalo donde quieras');
+      } catch (_) {
+        prompt('Copia el enlace:', url);
+      }
+      ov.remove();
+      marca({ id: a ? a.id : null, a: n, t: q('t').value.trim(), solo: 1 });
+    };
+  F.onsubmit = async ev => {
+    ev.preventDefault();
+    const solo = ev.submitter && ev.submitter.dataset.m === 'solo',
+      x = datos();
+    if (!x) return;
+    const url = await enlace();
+    if (!url) return;
+    const hola = x.a ? 'Hola ' + x.a + ', ' : 'Hola, ',
+      o = obra(p.obra) || {},
+      hor = ptHor(p);
+    waOpen(
+      x.t,
+      solo
+        ? hola +
+            'te paso la orden de trabajo de ' +
+            ptDiaTxt(p.f) +
+            (hor ? ' (' + hor + ')' : '') +
+            (o.dir ? ' en ' + o.dir : '') +
+            ':\n' +
+            url
+        : hola + 'te paso la orden de trabajo.\n\n' + ptTxt(p, url)
+    );
     ov.remove();
-    marca(x);
+    marca({ ...x, ...(solo ? { solo: 1 } : {}) });
   };
 }
 /* publica (o actualiza) el enlace de la orden; vale hasta 30 días después del último día */
