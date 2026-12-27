@@ -106,7 +106,9 @@ test('2. Pepe marca lo que se lleva, busca material, hace el parte para el clien
   await pg.fill('#co', 'Cuadro el lunes');
   await pg.click('#cvf');
   const ov = await pg.innerText('body');
-  assert.match(ov, /PARTE DE TRABAJO[\s\S]*Cliente: Marta Prueba[\s\S]*Horas: 6,5 h[\s\S]*Cablear cocina[\s\S]*Caja estanca[\s\S]*Queda pendiente: Montar cuadro[\s\S]*Cuadro el lunes/);
+  assert.match(ov, /PARTE DE TRABAJO[\s\S]*Cliente: Marta Prueba[\s\S]*Horas: 6,5 h[\s\S]*Cablear cocina[\s\S]*Queda pendiente: Montar cuadro[\s\S]*Cuadro el lunes/);
+  const vistaCli = await pg.evaluate(() => [...document.body.children].at(-1).innerText);
+  assert.doesNotMatch(vistaCli, /Material|Caja estanca|Regleta|Cable 2,5/, 'el cliente no ve el material');
   await pg.click('#fok'); assert.match(await pg.innerText('#fer'), /Falta la firma/);
   const bx = await pg.locator('#fc2').boundingBox();
   await pg.mouse.move(bx.x + 40, bx.y + 60); await pg.mouse.down(); await pg.mouse.move(bx.x + 160, bx.y + 90, { steps: 8 }); await pg.mouse.up();
@@ -152,7 +154,7 @@ test('3. en la app: lo cargado, el taladro en la obra, el aviso, la pantalla Ayu
   const r = await app.run(() => {
     const p = ptF(501), o = obra(901), H = S.horas.filter(h => h.obra == 901), pc = S.pcl.at(-1);
     return { est: p.estado, H: H.map(h => [h.h, h.ay, h.ch]), stock: [stk(1).cantidad, stk(2).cantidad], libres: S.mats.filter(m => m.obra == 901 && !m.mid).map(m => [m.nom, m.cant]),
-      tar: o.tareas.map(t => !!t.ok), pc: pc && { cli: pc.cliente, est: pc.estado, n: pc.firma.n, trab: pc.trab, fin: pc.fin, pend: pc.pend, obs: pc.obs }, repOk: PUB[p.lnk].repOk, herr: S.herr[0].ub };
+      tar: o.tareas.map(t => !!t.ok), pcMats: pc && pc.mats, pc: pc && { cli: pc.cliente, est: pc.estado, n: pc.firma.n, trab: pc.trab, fin: pc.fin, pend: pc.pend, obs: pc.obs }, repOk: PUB[p.lnk].repOk, herr: S.herr[0].ub };
   });
   assert.equal(r.est, 'hecho');
   assert.deepEqual(r.H, [[6.5, 71, 12]]);
@@ -160,6 +162,7 @@ test('3. en la app: lo cargado, el taladro en la obra, el aviso, la pantalla Ayu
   assert.deepEqual(r.libres, [['Regleta', 3]]);
   assert.deepEqual(r.tar, [true, false]);
   assert.deepEqual(r.pc, { cli: 'Marta Prueba', est: 'conforme', n: 'Marta Prueba', trab: 'Cablear cocina', fin: 'pend', pend: 'Montar cuadro', obs: 'Cuadro el lunes' });
+  assert.equal(r.pcMats, '', 'el parte para el cliente no lleva material');
   assert.equal(r.repOk, true); assert.equal(r.herr, 'Obra', 'no marcaste que la devolvió: sigue en la obra');
   await app.run(() => { tab = 'equipo'; render(); });
   eq = await app.page.innerText('#m');

@@ -113,7 +113,7 @@ const lk = oid => false;
 const facAv = oid => {
   const o = obra(oid);
   return o && o.fac
-    ? `⚠️ Esta obra ya tiene la factura ${o.fac.num} emitida. La factura NO cambiará y la obra dejará de cuadrar con lo facturado. Si la factura está mal, usa «Rectificar factura».\n\n`
+    ? `⚠️ Esta obra ya tiene la factura ${o.fac.num}. La factura no cambia sola: si quieres ponerla al día, después pulsa «✏️ Modificar factura» → «Volver a cargar lo que tiene la obra ahora».\n\n`
     : '';
 };
 const DO = () => S.dobra || (S.dobra = []);

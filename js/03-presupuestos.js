@@ -95,7 +95,7 @@ function fPres(id) {
       { k: 'iva', l: 'IVA % (10 en reforma de vivienda)', o: [21, 10, 4, 0], v: p.iva ?? S.emp.iva },
       { k: 'dto', l: 'Descuento %', t: 'number', v: p.dto || 0 },
       { k: 'val', l: 'Validez (días desde el envío)', t: 'number', v: p.val || cond().val },
-      { k: 'ant', l: 'Anticipo a la aceptación % (0 = sin anticipo)', t: 'number', v: presAnt(p) },
+      ...antCampos(presAnt(p)),
       {
         k: 'res',
         l: 'Qué ve el cliente en el PDF',
@@ -117,7 +117,7 @@ function fPres(id) {
         iva: +d.iva,
         dto: +d.dto || 0,
         val: +d.val || cond().val,
-        ant: Math.min(100, Math.max(0, +d.ant || 0)),
+        ant: antDe(d),
         obj: String(d.obj || '').trim(),
         res: +d.res ? 1 : 0
       };

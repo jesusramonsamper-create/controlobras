@@ -77,7 +77,7 @@ test('obra por presupuesto: la factura cuadra con el importe acordado', async ()
   assert.deepEqual(r.t, { b: 200, iva: 42, irpf: 0, t: 242 });
 });
 
-test('factura emitida: queda congelada aunque cambie la obra', async () => {
+test('factura hecha: no cambia sola aunque cambie la obra (se modifica a mano)', async () => {
   const id = await nuevaObra();
   const r = await app.run(id => {
     const o = obra(id);
@@ -91,7 +91,7 @@ test('factura emitida: queda congelada aunque cambie la obra', async () => {
   assert.deepEqual(r.t, { b: 100, iva: 21, irpf: 0, t: 121 });
   assert.equal(r.vivo.b, 600, 'lo de después se ve como no facturado');
   assert.equal(r.cli, 'Cliente'); assert.equal(r.emp, 'Prueba SL'); assert.equal(r.lineas, 1);
-  assert.equal(r.bloqueo, true, 'no se pueden editar las líneas de una factura emitida');
+  assert.equal(r.bloqueo, false, 'la obra se sigue pudiendo cambiar: la factura se modifica aparte');
 });
 
 test('numeración: facturas seguidas, sin huecos por presupuestos rechazados', async () => {
@@ -244,7 +244,7 @@ test('obra por administración: el borrador no emite factura y se puede añadir 
     document.querySelector('#m button.ok[onclick^="fFac("]').click();
     document.querySelector('.ov form button.p').click();
     const o = obra(5);
-    return { bot: ['👁️ Ver borrador', '🧾 Emitir factura'].every(x => bot.includes(x)), borrador: /BORRADOR DE FACTURA/.test(doc) && /Sin número/.test(doc), tras, b2, fac: o.fac && o.fac.num, snapB: o.fac && o.fac.snap.b };
+    return { bot: ['👁️ Ver borrador', '🧾 Hacer factura'].every(x => bot.includes(x)), borrador: /BORRADOR DE FACTURA/.test(doc) && /Sin número/.test(doc), tras, b2, fac: o.fac && o.fac.num, snapB: o.fac && o.fac.snap.b };
   });
   assert.deepEqual(r, { bot: true, borrador: true, tras: { fac: null, reg: 0 }, b2: 110, fac: 'F' + new Date().getFullYear() + '-0001', snapB: 110 });
 });

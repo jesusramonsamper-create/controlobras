@@ -70,5 +70,5 @@ test('4. borrar material de una obra ya facturada avisa de que la factura no cam
     delMat(m.id); window.confirm = c0; ob.fac = null;
     return { msg, sigue: S.mats.includes(m) };
   });
-  assert.match(r.msg, /F-2026-0099/); assert.match(r.msg, /NO cambiará/); assert.ok(r.sigue, 'si dices que no, no se borra');
+  assert.match(r.msg, /F-2026-0099/); assert.match(r.msg, /no cambia sola/); assert.ok(r.sigue, 'si dices que no, no se borra');
 });

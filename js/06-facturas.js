@@ -260,7 +260,7 @@ function fFac(oid) {
   if (!(ototLive(o).b > 0)) return toast('La obra no tiene importe que facturar', 1);
   const pz = o.emc && emcF(o.emc) ? +emcF(o.emc).plazo || 30 : cond().plazo;
   form(
-    'Emitir factura (nº correlativo; después no se podrá modificar)',
+    'Hacer factura (nº correlativo; luego la puedes modificar)',
     [
       { k: 'f', l: 'Fecha de factura', t: 'date', v: hoy() },
       {
@@ -306,12 +306,12 @@ const delObra = id => {
   const o = obra(id);
   if (o.fac)
     return toast(
-      `La obra tiene la factura ${o.fac.num} emitida y no se puede borrar. Si hay que anularla, usa «Rectificar factura».`,
+      `La obra tiene la factura ${o.fac.num}. Para borrar la obra, primero borra la factura (si es la última) o haz una rectificativa.`,
       1
     );
   if (antsA(o).length)
     return toast(
-      `La obra tiene la factura de anticipo ${antsA(o)[0].num} emitida y no se puede borrar. Si hay que anularla, rectifícala en «Anticipos».`,
+      `La obra tiene la factura de anticipo ${antsA(o)[0].num}. Para borrar la obra, primero borra esa factura (si es la última) o rectifícala en «Anticipos».`,
       1
     );
   ask(
@@ -345,8 +345,7 @@ const cerrar = (id, e) => {
 };
 const flLk = o => {
   if (o && o.fac) {
-    toast('La factura ' + o.fac.num + ' ya está emitida y no se puede cambiar. Usa «Rectificar factura».', 1);
-    return true;
+    return false; // las facturas se pueden modificar: la obra también
   }
   return false;
 };
@@ -420,12 +419,12 @@ function rFlFac(o) {
     L = sn.ls,
     lv = ototLive(o),
     dif = r2(lv.b - sn.b - antsA(o).reduce((a, x) => a + x.snap.b, 0));
-  return `<details class="chk"${ABR.has('f' + o.id) ? ' open' : ''} ontoggle="togDet('f${o.id}',this.open)"><summary>🧾 Factura${antsA(o).length ? ' final' : ''} ${esc(o.fac.num)} · 🔒 emitida${antsA(o).length ? ' · descuenta ' + esc(antNums(o)) : ''}</summary>
+  return `<details class="chk"${ABR.has('f' + o.id) ? ' open' : ''} ontoggle="togDet('f${o.id}',this.open)"><summary>🧾 Factura${antsA(o).length ? ' final' : ''} ${esc(o.fac.num)} · hecha${o.fac.mod ? ' · ✏️ modificada' : ''}${antsA(o).length ? ' · descuenta ' + esc(antNums(o)) : ''}</summary>
  ${L.map(l => `<div class="ln"><span>${esc(l.con)}<br><span class="m">${l.cant}${l.u ? ' ' + esc(l.u) : ''} × ${f(l.pu)}</span></span><span><b class="pr">${f(sub(l))}</b></span></div>`).join('')}
  <div class="ln"><span>Base imponible</span><span>${f(sn.b)}</span></div><div class="ln"><span>IVA ${sn.ivaP}%</span><span>${f(sn.iva)}</span></div>${sn.irpf ? `<div class="ln"><span>IRPF ${sn.irpfP}%</span><span>-${f(sn.irpf)}</span></div>` : ''}<div class="ln"><span><b>TOTAL</b></span><span><b>${f(sn.t)}</b></span></div>
- <p class="m">🔒 Emitida el ${esc(o.fac.f)}. No cambia aunque toques la obra.${sn.mig ? ' (Bloqueada al actualizar la app con el importe que tenía entonces.)' : ''}</p>
- ${Math.abs(dif) > 0.005 ? `<p class="m" style="color:#fbbf24">⚠️ Desde que se emitió, la obra ha cambiado en ${dif > 0 ? '+' : ''}${f(dif)} (sin IVA). Eso no está facturado. Si hay que corregirlo, usa «Rectificar factura» y emite una nueva.</p>` : ''}
- <div class="acts"><div class="row"><span><button class="btn" onclick="fRect(${o.id})">↩️ Rectificar factura</button></span></div></div></details>`;
+ <p class="m">Hecha el ${esc(fD(o.fac.f))}. No cambia sola aunque toques la obra: para cambiarla, pulsa «✏️ Modificar factura».</p>${facVerHtml(o, null)}
+ ${Math.abs(dif) > 0.005 ? `<p class="m" style="color:#fbbf24">⚠️ Desde que se hizo la factura, la obra ha cambiado en ${dif > 0 ? '+' : ''}${f(dif)} (sin IVA). Para ponerla al día: «✏️ Modificar factura» → «Volver a cargar lo que tiene la obra ahora».</p>` : ''}
+ <div class="acts"><div class="row"><span><button class="btn p" onclick="fFacEdit(${o.id})">✏️ Modificar factura</button>${facEsUlt(o.fac.num) ? `<button class="btn ko" onclick="facBorrar(${o.id})">🗑️ Borrar</button>` : ''}<button class="btn" onclick="fRect(${o.id})">↩️ Rectificativa (opcional)</button></span></div></div></details>`;
 }
 function rFacH(o) {
   const H = o.facH || [];
@@ -446,7 +445,7 @@ function rFl0(o) {
     dif = cust && Math.abs(t.b - ref) > 0.005,
     adm = !(o.pres > 0);
   return `<details class="chk"${ABR.has('f' + o.id) ? ' open' : ''} ontoggle="togDet('f${o.id}',this.open)"><summary>🧾 Factura · ${L.length} línea${L.length == 1 ? '' : 's'}${cust ? ' · personalizada' : ''} · borrador</summary>
- ${adm ? '<p class="m">✏️ Borrador: lo que añadas o quites (materiales, horas, gastos, desplazamientos) cambia la factura hasta que pulses «🧾 Emitir factura». Después ya no se puede cambiar.</p>' : ''}
+ ${adm ? '<p class="m">✏️ Borrador: lo que añadas o quites (materiales, horas, gastos, desplazamientos) cambia la factura hasta que pulses «🧾 Hacer factura». Después también la puedes modificar.</p>' : ''}
  ${L.map((l, i) => `<div class="ln" style="align-items:center"><span>${esc(l.con)}<br><span class="m">${l.cant}${l.u ? ' ' + esc(l.u) : ''} × ${f(l.pu)}</span></span><span><b class="pr">${f(sub(l))}</b>${k ? `<button class="btn" aria-label="Editar línea" onclick="fFl(${o.id},${o.fl[i].id})">✏️</button><button class="btn ko" aria-label="Quitar línea" onclick="delFl(${o.id},${o.fl[i].id})">🗑️</button>` : ''}</span></div>`).join('') || '<p class="m">Sin líneas.</p>'}
  <div class="ln"><span>Base imponible</span><span>${f(t.b)}</span></div><div class="ln"><span>IVA ${o.iva}%</span><span>${f(t.iva)}</span></div>${t.irpf ? `<div class="ln"><span>IRPF ${o.irpf}%</span><span>-${f(t.irpf)}</span></div>` : ''}<div class="ln"><span><b>TOTAL</b></span><span><b>${f(t.t)}</b></span></div>
  ${dif ? `<p class="m" style="color:#fbbf24">⚠️ ${o.pres > 0 ? 'Presupuesto acordado' : 'Suma de materiales, horas y gastos de la obra'}: ${f(ref)} (sin IVA). La factura personalizada suma ${f(t.b)}.</p>` : ''}
@@ -487,7 +486,7 @@ function rObra(o, term) {
   <details class="chk"${ABR.has('c' + o.id) ? ' open' : ''} ontoggle="togDet('c${o.id}',this.open)"><summary>💶 Cobros · ${o.cobros.length}</summary>
   ${o.cobros.map((c, i) => `<div class="ln" style="align-items:center"><span>💶 Cobro<br><span class="m">${esc(c.f)}</span></span><span><b class="pr">${f(c.i)}</b><button class="btn ko" aria-label="Borrar cobro" onclick="delCob(${o.id},${i})">🗑️</button></span></div>`).join('')}${o.cobros.length ? '' : '<p class="m">Aún no hay cobros.</p>'}</details>
   ${o.maqId ? mqBlk(o.maqId) : ''}<div class="acts">${o.rep || o.aver ? `<div class="row"><span><button class="btn p" onclick="fEstObra(${o.id})">Estado: ${esc(o.estado)}</button>${term || !o.rep ? '' : `<button class="btn" onclick="fEntObra(${o.id})">📦 Entregar</button>`}</span></div>` : ''}${term ? '' : `<button class="btn p" style="width:100%;margin-bottom:8px" onclick="fDia(null,${o.id})">📒 Apuntar el día en esta obra</button>`}<div class="bg2">${term ? '' : `<button class="btn" onclick="fMat(${o.id})">+ Material</button>` + (o.pres ? '' : `<button class="btn p" onclick="fQuick('o',${o.id})">⚡ Rápido</button><button class="btn p" onclick="fPacks(null,${o.id})">📦 Pack</button>`)}<button class="btn" onclick="fHora(${o.id})">+ Horas</button>${term ? '' : `<button class="btn" onclick="fGO(${o.id})">+ Gasto</button>`}${term || o.pres ? '' : `<button class="btn" onclick="fDO(${o.id})">+ Desplazamiento</button>`}<button class="btn" onclick="fCob(${o.id})">+ Cobro</button>${fotBtn('o', o.id)}</div>
-  <div class="row"><span>${(o.aver || (o.rep && o.rt === 'adm')) && !o.fac ? `<button class="btn" onclick="pdfPresObra(${o.id})">📄 Presupuesto</button>` : ''}${o.fac ? `<button class="btn ok" onclick="pdfFac(${o.id})">📄 Factura PDF</button>` : `<button class="btn" onclick="pdfBorr(${o.id})">👁️ Ver borrador</button><button class="btn ok" onclick="fFac(${o.id})">🧾 Emitir factura</button>`}${o.fac ? `<button class="btn" onclick="fFacDatos(${o.id})">Datos factura</button>` : ''}${term ? `<button class="btn" onclick="cerrar(${o.id},'En Proceso')">↩️ Reabrir</button>` : `<button class="btn" onclick="fObra(${o.id})">Editar</button>`}</span></div>
+  <div class="row"><span>${(o.aver || (o.rep && o.rt === 'adm')) && !o.fac ? `<button class="btn" onclick="pdfPresObra(${o.id})">📄 Presupuesto</button>` : ''}${o.fac ? `<button class="btn ok" onclick="pdfFac(${o.id})">📄 Factura PDF</button>` : `<button class="btn" onclick="pdfBorr(${o.id})">👁️ Ver borrador</button><button class="btn ok" onclick="fFac(${o.id})">🧾 Hacer factura</button>`}${o.fac ? `<button class="btn" onclick="fFacEdit(${o.id})">✏️ Modificar factura</button>` : ''}${term ? `<button class="btn" onclick="cerrar(${o.id},'En Proceso')">↩️ Reabrir</button>` : `<button class="btn" onclick="fObra(${o.id})">Editar</button>`}</span></div>
   ${term ? '' : `<div class="row"><span><button class="btn ok" onclick="cerrar(${o.id},'Terminada')">✅ Terminar obra</button><button class="btn" onclick="usarClSel('obra',${o.id})">☑️ Checklist</button><button class="btn" onclick="crearParte(${o.id})">📋 Crear parte</button><button class="btn" onclick="pclDia(${o.id})">📝 Parte del día</button></span></div>`}
   <div style="text-align:center"><button class="lnk" onclick="delObra(${o.id})">Borrar obra</button></div></div></details>`;
 }

@@ -329,7 +329,7 @@ function ptRepOk(pid) {
           .filter((x, i) => r.tar[i])
           .map(x => x.t)
           .join('\n'),
-      mats: A.mats || '',
+      mats: r.pc ? '' : A.mats || '', // el parte que hace el ayudante para el cliente no lleva material
       obs: r.pc ? r.pc.obs : r.nota,
       f: p.f,
       tel: o.tel || '',

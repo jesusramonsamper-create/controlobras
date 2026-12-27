@@ -73,7 +73,7 @@ Se guarda en IndexedDB una entrada por clave (solo las que cambian). `__meta` y 
 ## Reglas que no se deben romper
 
 - **Dinero**: redondear siempre con `r2()` (medio céntimo hacia arriba, simétrico en negativos).
-- **Facturas emitidas no cambian**: todo se lee de `o.fac.snap`. Para corregir, rectificativa.
+- **Facturas modificables (v83)**: todo se lee de `o.fac.snap` / `o.ants[i].snap`, que no cambian solos al tocar la obra. Se cambian con «✏️ Modificar factura» (`js/31-facturas-editar.js`): mismo número, `ver` = versiones anteriores, `mod` = fecha del cambio; un anticipo cambiado actualiza su descuento en la final. Solo se borra la última de la serie (`S.fcn` baja uno: el número se reutiliza, sin huecos). La rectificativa queda como opción. La app no es para presentar a Hacienda.
 - **Numeración**: series propias sin huecos; fecha nunca anterior a la última ni futura.
 - **Una obra con factura vigente (o de anticipo) no se borra.**
 - **Anticipos**: van en la serie F. La factura final los descuenta (línea «Anticipo según factura…» en negativo).

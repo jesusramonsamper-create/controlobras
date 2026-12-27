@@ -24,7 +24,7 @@ test('1. en la obra: «Facturas de esta obra» con el anticipo, la final que lo 
   assert.match(r.antes, new RegExp('Facturas de esta obra[\\s\\S]*Factura de anticipo ' + r.n1 + '[\\s\\S]*60 % por adelantado[\\s\\S]*Falta cobrar 726,00[\\s\\S]*Factura final\\s+Aún no emitida[\\s\\S]*descontará el anticipo ' + r.n1));
   assert.match(r.despues, new RegExp('Factura de anticipo ' + r.n1 + '[\\s\\S]*Cobrada[\\s\\S]*Factura final ' + r.n2 + '\\s+Todo el trabajo menos el anticipo ' + r.n1 + '[\\s\\S]*Falta cobrar 484,00'));
   assert.match(r.despues, /Total de la obra\s+1\.210,00 €\s+Cobrado\s+726,00 €\s+Falta por cobrar\s+484,00 €/);
-  assert.match(r.despues, new RegExp('Factura final ' + r.n2 + ' · 🔒 emitida · descuenta ' + r.n1));
+  assert.match(r.despues, new RegExp('Factura final ' + r.n2 + ' · hecha · descuenta ' + r.n1));
   assert.match(r.msg, new RegExp('te escribo por la factura final ' + r.n2 + ' \\(ya descontado el anticipo\\)'));
   assert.deepEqual(r.lbl, ['Factura de anticipo ' + r.n1 + ' (60 %)', 'Factura final ' + r.n2 + ' (descuenta el anticipo ' + r.n1 + ')']);
 });

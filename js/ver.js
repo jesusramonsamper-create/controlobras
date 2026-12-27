@@ -577,14 +577,13 @@
       pcPinta();
       /* el cliente ve el parte en el móvil del ayudante y firma con el dedo */
       const verCliente = () => {
-        const ov = document.createElement('div'),
-          mats = M.filter(m => m.cant > 0);
+        /* el cliente solo ve el trabajo: el material es solo para el dueño */
+        const ov = document.createElement('div');
         ov.style.cssText =
           'position:fixed;inset:0;background:var(--bg,#eef2f7);overflow:auto;z-index:50;padding:12px';
         ov.innerHTML = `<div class="vw" style="padding:0"><div class="card" style="margin-top:0"><div class="m">${esc(emp)}</div><b style="font-size:20px">PARTE DE TRABAJO</b>
  <p style="margin:8px 0 0"><b>Cliente:</b> ${esc(F.cli)}${t.dir ? `<br><b>Dirección:</b> ${esc(t.dir)}` : ''}<br><b>Fecha:</b> ${esc(diaL(t.f))}<br><b>Horas:</b> ${esc(String(num(F.h)).replace('.', ','))} h</p>
  <label>Trabajo realizado</label><p style="margin:0;white-space:pre-wrap">${esc(F.trab)}</p>
- ${mats.length ? `<label>Material utilizado</label>${mats.map(m => `<div class="ln"><span>${esc(m.nom)}</span><b>${esc(String(m.cant).replace('.', ','))}${m.u ? ' ' + esc(m.u) : ''}</b></div>`).join('')}` : ''}
  <p style="margin:10px 0 0">${F.fin === 'pend' ? `⏳ <b>Queda pendiente:</b> ${esc(F.pend) || '—'}` : '✅ <b>Trabajo terminado</b>'}</p>
  ${F.obs.trim() ? `<label>Observaciones</label><p style="margin:0;white-space:pre-wrap">${esc(F.obs)}</p>` : ''}
  <p class="m" style="margin:12px 0 0">Con su firma confirma que el trabajo indicado está realizado. Este parte no es una factura.</p>

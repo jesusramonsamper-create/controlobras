@@ -245,6 +245,8 @@ function form(title, fields, ok) {
   o.innerHTML = `<form class="box"><h3 style="margin:0">${esc(title)}</h3>${fields
     .map(
       x =>
+        /* sh: [campo, valor] = este campo solo se ve cuando ese otro desplegable tiene ese valor */
+        (x.sh ? `<div data-sh="${x.sh[0]}" data-shv="${esc(x.sh[1])}">` : '') +
         `<label>${esc(x.l)}</label>` +
         (x.b
           ? `<input class="bq" data-k="${x.k}" placeholder="🔍 Escribe para buscar..." autocomplete="off"><input type="hidden" name="${x.k}"><div class="bl" data-k="${x.k}"></div>`
@@ -255,13 +257,20 @@ function form(title, fields, ok) {
                   return `<option value="${esc(a)}"${String(a) === String(x.v) ? ' selected' : ''}>${esc(b)}</option>`;
                 })
                 .join('')}</select>`
-            : `<input name="${x.k}" type="${x.t || 'text'}"${x.t === 'number' ? ' step="any"' : ''} value="${esc(x.v ?? '')}"${x.r ? ' required' : ''}>`)
+            : `<input name="${x.k}" type="${x.t || 'text'}"${x.t === 'number' ? ' step="any"' : ''} value="${esc(x.v ?? '')}"${x.r ? ' required' : ''}>`) +
+        (x.sh ? '</div>' : '')
     )
     .join(
       ''
     )}<div class="row" style="margin-top:14px"><button type="button" class="btn" id="x">Cancelar</button><button class="btn p">Guardar</button></div></form>`;
   document.body.appendChild(o);
   o.querySelector('#x').onclick = () => o.remove();
+  o.querySelectorAll('[data-sh]').forEach(w => {
+    const s = o.querySelector(`select[name="${w.dataset.sh}"]`),
+      ver = () => (w.style.display = s.value === w.dataset.shv ? '' : 'none');
+    s.addEventListener('change', ver);
+    ver();
+  });
   o.querySelectorAll('.bq').forEach(q => {
     const k = q.dataset.k,
       items = fields.find(x => x.k === k).b,

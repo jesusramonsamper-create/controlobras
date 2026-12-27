@@ -2,6 +2,32 @@
 const COND0 = { val: 7, aviso: 3, ant: 60, plazo: 7, extra: '', cAnt: 1, cMod: 1 };
 const cond = () => ({ ...COND0, ...(S.emp.cond || {}) });
 const presVal = p => (+p.val > 0 ? +p.val : cond().val);
+/* anticipo: un desplegable claro (sin anticipo, 30, 40, 50 %, otro) y el porcentaje solo si eliges «Otro» */
+const ANT_OP = [0, 30, 40, 50];
+const antCampos = (v, l) => {
+  v = +v || 0;
+  const otro = !ANT_OP.includes(v);
+  return [
+    {
+      k: 'ant',
+      l: l || '¿Pides anticipo al aceptar?',
+      o: [
+        [0, 'Sin anticipo: todo al final'],
+        ...ANT_OP.slice(1).map(n => [n, 'Sí, el ' + n + ' % al aceptar']),
+        ['o', 'Otro porcentaje']
+      ],
+      v: otro ? 'o' : v
+    },
+    {
+      k: 'antO',
+      l: 'Porcentaje de anticipo (% del total con IVA)',
+      t: 'number',
+      v: otro ? v : '',
+      sh: ['ant', 'o']
+    }
+  ];
+};
+const antDe = d => Math.min(100, Math.max(0, d.ant === 'o' ? +d.antO || 0 : +d.ant || 0));
 const presAnt = p => (p.ant != null && p.ant !== '' ? +p.ant : cond().ant);
 /* la validez cuenta desde el envío (si aún no se ha enviado, desde hoy) */
 const presIni = p => String(p.env || lhoy()).slice(0, 10);
@@ -49,13 +75,7 @@ function fCond() {
     [
       { k: 'val', l: 'Validez del presupuesto (días desde que lo envías)', t: 'number', v: c.val, r: 1 },
       { k: 'aviso', l: 'Avisarme si no contestan en (días)', t: 'number', v: c.aviso, r: 1 },
-      {
-        k: 'ant',
-        l: 'Anticipo a la aceptación (% del total con IVA; 0 = sin anticipo)',
-        t: 'number',
-        v: c.ant,
-        r: 1
-      },
+      ...antCampos(c.ant, 'Anticipo que pides normalmente al aceptar'),
       { k: 'plazo', l: 'Plazo para pagar la factura final (días)', t: 'number', v: c.plazo, r: 1 },
       {
         k: 'cAnt',
@@ -82,7 +102,7 @@ function fCond() {
       S.emp.cond = {
         val: n('val', 1, 365),
         aviso: n('aviso', 1, 60),
-        ant: n('ant', 0, 100),
+        ant: antDe(d),
         plazo: n('plazo', 0, 365),
         extra: String(d.extra || '').trim(),
         cAnt: d.cAnt === '1' ? 1 : 0,
