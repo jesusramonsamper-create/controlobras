@@ -163,6 +163,7 @@ function fFacEdit(oid, i) {
     frSync(d.num, d, o);
     const fin = esAnt && facAntEnFinal(o, d);
     save();
+    facDrvLuego();
     ov.remove();
     render();
     toast(
@@ -242,6 +243,7 @@ function facBorrar(oid, i) {
       S.fr = FR().filter(r => !(r.num === d.num && r.tipo !== 'R'));
       S.fcn = S.fcn || {};
       S.fcn[x.pre + x.y] = x.n - 1;
+      facDrvBorra(d);
       if (esAnt) o.ants.splice(o.ants.indexOf(d), 1);
       else o.fac = null;
       toast('Factura ' + d.num + ' borrada');

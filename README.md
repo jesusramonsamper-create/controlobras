@@ -184,3 +184,7 @@ así no se pasan dos veces. Los precios usados se recuerdan en `S.cuadPx`.
 **Almacén.** «📦 Material y almacén» compara cada material del cuadro con el stock: vínculo guardado en
 `S.cuadVin` (clave descripción|referencia → `{mid, pv}`), o la referencia dentro del nombre del stock, o el
 mismo nombre. Muestra lo que falta y saca la lista para pedirlo por WhatsApp o copiarla.
+
+## v84
+- **Facturas en Google Drive** (`js/32-facturas-drive.js`): con Drive conectado (⚙️ Fotos y Drive), cada factura (final, anticipo, rectificativa) se sube en PDF a `ControlObras › Facturas › año` al hacerla; al modificarla se actualiza el mismo archivo (Drive guarda versiones); al borrarla va a la papelera de Drive. En la factura: `drv` (id) y `drvH` (huella de lo subido). `showDoc` entrega el documento a `DOC_CAP` para sacar el PDF sin enseñarlo.
+- **Partes sueltos del ayudante**: en su página, «📝 Nuevo parte para el cliente» (cliente/obra, horario, tipo, trabajo realizado, cómo queda, firma). Se guardan en el campo `pcs` del documento `pub` tipo `ay` (nueva regla en `firestore.rules`: hay que volver a publicarlas). En «Ayudantes» salen para «💾 Guardar» como parte para el cliente; el dueño apunta los guardados en `pcOk`.

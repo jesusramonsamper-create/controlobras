@@ -98,7 +98,10 @@ function cntH(k) {
     agenda: 'Hoy: ' + n(evs(lhoy()).filter(e => !e.ok)),
     equipo: (() => {
       const A = S.ayud || [],
-        r = typeof ayRev === 'function' ? A.reduce((a, x) => a + ayRev(x.id).length, 0) : 0;
+        r =
+          typeof ayRev === 'function'
+            ? A.reduce((a, x) => a + ayRev(x.id).length + ayPcs(x.id).length, 0)
+            : 0;
       return r
         ? '📋 ' + r + ' parte' + (r == 1 ? '' : 's') + ' por revisar'
         : A.length

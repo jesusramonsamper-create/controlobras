@@ -12,7 +12,15 @@ const ayDoc = a => ({
     .sort((x, y) => x.f.localeCompare(y.f))
     .map(p => {
       const o = obra(p.obra) || {};
-      return { t: p.lnk, f: p.f, obra: ptNom(p), hor: ptHor(p), dir: o.dir || '' };
+      return {
+        t: p.lnk,
+        f: p.f,
+        obra: ptNom(p),
+        hor: ptHor(p),
+        dir: o.dir || '',
+        oid: o.id ?? null,
+        cli: o.nombre || ''
+      };
     }),
   st: (S.stock || []).map(s => [s.id, s.nombre, s.unidad && s.unidad !== 'unidades' ? s.unidad : ''])
 });
@@ -56,7 +64,7 @@ function ayEnlace(aid) {
     ov = document.createElement('div');
   ov.className = 'ov';
   ov.innerHTML = `<div class="box" style="max-width:520px"><div class="row"><b style="font-size:17px">📲 Página de ${esc(a.nom)}</b><button type="button" class="btn" data-a="x">Cerrar</button></div>
- <p class="m">Un enlace fijo para ${esc(a.nom)}: lo guarda en la pantalla de inicio del móvil y ahí ve <b>solo las órdenes que le asignas</b> (ahora ${n}). Al terminar cada una te envía su parte con las horas y el material, y si hace falta la firma del cliente. No ve precios ni nada más de tu app, y no necesita contraseña.</p>
+ <p class="m">Un enlace fijo para ${esc(a.nom)}: lo guarda en la pantalla de inicio del móvil y ahí ve <b>solo las órdenes que le asignas</b> (ahora ${n}). Al terminar cada una te envía su parte con las horas y el material, y si hace falta la firma del cliente. También puede hacer partes para el cliente sueltos (trabajo realizado y firma): te llegan aquí, a «Ayudantes». No ve precios ni nada más de tu app, y no necesita contraseña.</p>
  ${X ? `<p class="m">👁️ ${X.vistas ? 'Ha abierto su página ' + X.vistas + (X.vistas == 1 ? ' vez' : ' veces') + (X.ultVista ? ', la última el ' + fDH(tsMs(X.ultVista)) : '') : 'Aún no ha abierto su página'}.</p>` : ''}
  <label>Su teléfono (WhatsApp)</label><input id="ay-t" type="tel" inputmode="tel" value="${esc(a.tel || '')}">
  <div class="acts" style="display:flex;flex-direction:column;gap:8px"><button type="button" class="btn ok" data-a="wa">💬 ${X ? 'Volver a mandarle el enlace' : 'Crear y mandarle el enlace'}</button>${navigator.clipboard ? '<button type="button" class="btn" data-a="cp">📋 Copiar el enlace</button>' : ''}${X ? '<button type="button" class="btn ko" data-a="an">🔄 Anular el enlace y crear otro</button>' : ''}</div>
@@ -361,6 +369,109 @@ function ptRepOk(pid) {
 }
 /* ---------- pantalla «Ayudantes»: cada uno con sus órdenes, partes por revisar, horas, cuenta y herramientas ---------- */
 const ayRev = id => (S.partes || []).filter(p => p.ay == id && ptRep(p));
+/* partes para el cliente que el ayudante ha hecho desde su página (sin orden), aún sin guardar en tu app */
+const ayJs = x => {
+  try {
+    const v = JSON.parse(x || '[]');
+    return Array.isArray(v) ? v : [];
+  } catch (_) {
+    return [];
+  }
+};
+function ayPcs(id) {
+  const a = ayF(id),
+    X = a && a.lnk && PUB[a.lnk];
+  if (!X) return [];
+  const ok = new Set([...ayJs(X.pcOk), ...(a.pcOk || [])]);
+  const nums = s =>
+    (Array.isArray(s) ? s : [])
+      .slice(0, 300)
+      .map(t =>
+        (Array.isArray(t) ? t : [])
+          .slice(0, 3000)
+          .map(q => [Math.round(+(q && q[0]) || 0), Math.round(+(q && q[1]) || 0)])
+      );
+  return ayJs(X.pcs)
+    .filter(p => p && /^[A-Za-z0-9]{4,24}$/.test(p.id) && !ok.has(p.id))
+    .map(p => ({
+      ...p,
+      fir:
+        p.fir && Array.isArray(p.fir.s) ? { n: String(p.fir.n || '').slice(0, 80), s: nums(p.fir.s) } : null
+    }));
+}
+const ayHm = (hi, hf) => {
+  const m = x => (/^\d{1,2}:\d{2}$/.test(x || '') ? +x.split(':')[0] * 60 + +x.split(':')[1] : null),
+    a = m(hi),
+    b = m(hf);
+  return a != null && b != null && b > a ? Math.round(((b - a) / 60) * 100) / 100 : 0;
+};
+/* guarda en tu app el parte que hizo el ayudante (queda en «Partes para el cliente») */
+function ayPcOk(aid, pid) {
+  const a = ayF(aid),
+    r = ayPcs(aid).find(x => x.id === pid);
+  if (!a || !r) return;
+  const o = r.oid != null ? obra(r.oid) : null,
+    fe = dstr(new Date(r.ts || Date.now())),
+    T = (v, n) => String(v == null ? '' : v).slice(0, n),
+    pc = {
+      id: uid(),
+      num: pclNum(),
+      obra: o ? o.id : null,
+      cliente: T(r.cli, 120) || (o ? o.nombre : ''),
+      dirT: T(r.dir, 200) || (o ? o.dir || '' : ''),
+      tipo: T(r.tipo, 30) || 'Instalación',
+      desc: T(r.desc, 200),
+      h: ayHm(r.hi, r.hf),
+      hi: T(r.hi, 5),
+      hf: T(r.hf, 5),
+      trab: T(r.trab, 3000),
+      mats: '',
+      obs: T(r.obs, 1500),
+      f: /^\d{4}-\d{2}-\d{2}$/.test(r.f) ? r.f : lhoy(),
+      tel: T(r.tel, 30) || (o ? o.tel || '' : ''),
+      dsp: '',
+      fin: r.fin === 'pend' ? 'pend' : 'ok',
+      pend: r.fin === 'pend' ? T(r.pend, 1500) : '',
+      fotos: [],
+      estado: r.fir ? 'conforme' : 'pendiente',
+      fc: r.fir ? fe : '',
+      firma: r.fir ? { n: T(r.fir.n, 80), f: fe, s: r.fir.s, w: 600, h: 240, ay: a.nom } : null,
+      deAy: a.nom
+    };
+  S.pcl = S.pcl || [];
+  S.pcl.push(pc);
+  if (o && pc.fin === 'pend' && typeof pclPend === 'function') pclPend(pc);
+  /* apuntado en local (por si no hay conexión) y en su página, para que vea «Recibido» */
+  a.pcOk = [...(a.pcOk || []), pid].slice(-500);
+  save();
+  /* la lista de guardados está en tu app (a.pcOk): se manda entera, aunque aún no se haya leído su página */
+  if (ptEnlOk() && a.lnk) {
+    const L = [...new Set([...ayJs(PUB[a.lnk] && PUB[a.lnk].pcOk), ...a.pcOk])].slice(-500);
+    FB.updateDoc(FB.doc(SY.db, 'pub', a.lnk), { pcOk: JSON.stringify(L) }).catch(e =>
+      console.warn('pcOk', e)
+    );
+  }
+  render();
+  toast('Parte ' + pc.num + ' guardado' + (pc.firma ? ' (firmado)' : ' (sin firmar)'));
+}
+function ayPcVer(aid, pid) {
+  const r = ayPcs(aid).find(x => x.id === pid);
+  if (!r) return;
+  const ov = document.createElement('div');
+  ov.className = 'ov';
+  ov.innerHTML = `<div class="box" style="max-width:560px"><div class="row"><b style="font-size:17px">📝 Parte de ${esc(ayF(aid).nom)}</b><button type="button" class="btn" data-a="x">Cerrar</button></div>
+ <p><b>Cliente:</b> ${esc(r.cli)}${r.dir ? '<br><b>Dirección:</b> ' + esc(r.dir) : ''}${r.tel ? '<br><b>Teléfono:</b> ' + esc(r.tel) : ''}<br><b>Fecha:</b> ${esc(fD(r.f))}${r.hi ? ' · ' + esc(r.hi) + (r.hf ? '–' + esc(r.hf) : '') : ''}<br><b>Tipo:</b> ${esc(r.tipo || '')}${r.desc ? ' · ' + esc(r.desc) : ''}</p>
+ <b>Trabajo realizado</b><p style="white-space:pre-wrap;margin:4px 0">${esc(r.trab)}</p>
+ <p>${r.fin === 'pend' ? '⏳ <b>Queda pendiente:</b> ' + esc(r.pend || '—') : '✅ Trabajo terminado'}</p>${r.obs ? `<b>Observaciones</b><p style="white-space:pre-wrap;margin:4px 0">${esc(r.obs)}</p>` : ''}
+ <p>${r.fir ? '✍️ Firmado por <b>' + esc(r.fir.n) + '</b>' : '✍️ Sin firmar'}</p>${r.fir ? firSvg(r.fir.s) : ''}
+ <div class="acts"><button type="button" class="btn ok" data-a="ok">💾 Guardar en mis partes</button></div></div>`;
+  document.body.appendChild(ov);
+  ov.querySelector('[data-a=x]').onclick = () => ov.remove();
+  ov.querySelector('[data-a=ok]').onclick = () => {
+    ov.remove();
+    ayPcOk(aid, pid);
+  };
+}
 const ayPend = id => (S.partes || []).filter(p => p.ay == id && p.estado !== 'hecho');
 function ayHoras(id) {
   const td = lhoy(),
@@ -382,7 +493,7 @@ const ptIr = pid => {
 };
 function rEquipo() {
   const A = AY(),
-    rev = A.reduce((a, x) => a + ayRev(x.id).length, 0);
+    rev = A.reduce((a, x) => a + ayRev(x.id).length + ayPcs(x.id).length, 0);
   const ordLn = p => {
     const o = obra(p.obra),
       R = ptRep(p),
@@ -391,6 +502,7 @@ function rEquipo() {
   };
   const card = a => {
     const R = ayRev(a.id),
+      PC = ayPcs(a.id),
       P = ayPend(a.id).filter(p => !ptRep(p)),
       H = ayHoras(a.id),
       X = a.lnk && PUB[a.lnk],
@@ -403,6 +515,7 @@ function rEquipo() {
   <div style="background:var(--bg);border-radius:10px;padding:8px;text-align:center"><div class="m" style="font-size:12px">${debe > 0 ? 'Le debes' : 'Cuenta'}</div><b style="color:${debe > 0 ? '#fbbf24' : '#34d399'}">${debe > 0 ? f(debe) : 'Al día'}</b></div>
  </div>
  ${R.length ? `<div style="margin-top:6px"><b style="color:#38bdf8">📋 Partes por revisar · ${R.length}</b>${R.map(ordLn).join('')}</div>` : ''}
+ ${PC.length ? `<div style="margin-top:6px"><b style="color:#38bdf8">📝 Partes para el cliente que ha hecho · ${PC.length}</b>${PC.map(r => `<div class="ln" style="align-items:center"><span><b>${esc(r.cli)}</b><br><span class="m">${esc(fD(r.f))} · ${r.fir ? '✍️ firmado' : 'sin firmar'}${r.oid != null && obra(r.oid) ? ' · ' + esc(onom(obra(r.oid))) : ''}</span></span><span><button class="btn" onclick="ayPcVer(${a.id},'${esc(r.id)}')">👀 Ver</button><button class="btn ok" onclick="ayPcOk(${a.id},'${esc(r.id)}')">💾 Guardar</button></span></div>`).join('')}</div>` : ''}
  <div style="margin-top:8px"><b>📄 Órdenes pendientes · ${P.length}</b>${P.map(ordLn).join('') || '<p class="m" style="margin:4px 0">No tiene órdenes pendientes. Asígnale una desde la orden, en «Quién la hace».</p>'}</div>
  ${herr.length ? `<div style="margin-top:8px"><b>🔧 Herramientas que se ha llevado · ${herr.length}</b>${herr.map(h => `<div style="padding:8px 0;border-bottom:1px solid var(--b)"><span>${esc(h.nom)}<br><span class="m">📍 ${esc(obra(h.ob) ? onom(obra(h.ob)) : '(obra borrada)')} · desde el ${esc(fD(h.lleva.f))}</span></span></div>`).join('')}</div>` : ''}
  <p class="m" style="margin:10px 0 0">📲 ${X ? 'Su página: ' + (X.vistas ? 'abierta ' + X.vistas + (X.vistas == 1 ? ' vez' : ' veces') + (X.ultVista ? ', la última el ' + fDH(tsMs(X.ultVista)) : '') : 'aún no la ha abierto') : 'Aún no tiene su página'}</p>

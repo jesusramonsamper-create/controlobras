@@ -679,6 +679,7 @@ async function drvSubir(fo) {
 const drvTareas = () =>
   FOTS().filter(fo => (fo.del ? fo.drv : fo.drv ? fo.dkey !== fo.k + fo.r || fo.dmeta : fo.dev === fotDev()));
 async function drvSync(manual) {
+  if (typeof facDrvSync === 'function') setTimeout(() => facDrvSync(manual), 0); // y las facturas
   if (DRV.busy || !drvOn() || !navigator.onLine) return;
   const T = drvTareas();
   if (!T.length) return;
@@ -786,6 +787,7 @@ async function fFotCfg() {
   } catch (_) {}
   o.innerHTML = `<div class="box" style="max-width:560px"><div class="row"><b style="font-size:17px">📷 Fotos y Google Drive</b><button type="button" class="btn" data-a="x">Cerrar</button></div>
  <p class="m" style="margin:8px 0">Fotos: <b>${L.length}</b> · en Drive: <b>${enD}</b> · por subir desde este móvil: <b>${pend}</b>${esp}</p>
+ <p class="m" style="margin:0 0 8px">🧾 Facturas: se guardan en PDF en <b>ControlObras › Facturas › año</b> al hacerlas o modificarlas${typeof facDrvPend === 'function' && facDrvPend().length ? ` · <b>${facDrvPend().length}</b> por guardar` : ''}.</p>
  ${
    !cid
      ? `<p style="margin:10px 0 4px">Para que las fotos se suban solas a tu Drive hace falta el <b>ID de cliente</b> de Google (se crea una vez en la consola de Google Cloud).</p><label class="m">ID de cliente de Google</label><input id="drv-cid" placeholder="123456-abc.apps.googleusercontent.com" autocomplete="off"><button type="button" class="btn p" style="margin-top:8px" data-a="cid">Guardar</button>`

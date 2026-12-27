@@ -168,6 +168,7 @@ function fRect(oid) {
       o.facH.push({ fac: of, rect: r });
       o.fac = null;
       toast('Rectificativa ' + num + ' emitida. La obra se puede volver a facturar.');
+      facDrvLuego();
       setTimeout(() => pdfRect(o.id, o.facH.length - 1), 0);
     }
   );
@@ -274,8 +275,9 @@ function fFac(oid) {
     d => {
       const n = emitirFac(o, d);
       if (!n) return false;
-      toast('Factura ' + n + ' emitida');
+      toast('Factura ' + n + ' hecha' + (drvOn() ? ' · se guarda en Drive' : ''));
       setTimeout(() => pdfFac(oid), 0);
+      facDrvLuego();
     }
   );
 }
@@ -422,7 +424,7 @@ function rFlFac(o) {
   return `<details class="chk"${ABR.has('f' + o.id) ? ' open' : ''} ontoggle="togDet('f${o.id}',this.open)"><summary>🧾 Factura${antsA(o).length ? ' final' : ''} ${esc(o.fac.num)} · hecha${o.fac.mod ? ' · ✏️ modificada' : ''}${antsA(o).length ? ' · descuenta ' + esc(antNums(o)) : ''}</summary>
  ${L.map(l => `<div class="ln"><span>${esc(l.con)}<br><span class="m">${l.cant}${l.u ? ' ' + esc(l.u) : ''} × ${f(l.pu)}</span></span><span><b class="pr">${f(sub(l))}</b></span></div>`).join('')}
  <div class="ln"><span>Base imponible</span><span>${f(sn.b)}</span></div><div class="ln"><span>IVA ${sn.ivaP}%</span><span>${f(sn.iva)}</span></div>${sn.irpf ? `<div class="ln"><span>IRPF ${sn.irpfP}%</span><span>-${f(sn.irpf)}</span></div>` : ''}<div class="ln"><span><b>TOTAL</b></span><span><b>${f(sn.t)}</b></span></div>
- <p class="m">Hecha el ${esc(fD(o.fac.f))}. No cambia sola aunque toques la obra: para cambiarla, pulsa «✏️ Modificar factura».</p>${facVerHtml(o, null)}
+ <p class="m">Hecha el ${esc(fD(o.fac.f))}. No cambia sola aunque toques la obra: para cambiarla, pulsa «✏️ Modificar factura».</p>${facVerHtml(o, null)}<p style="margin:4px 0 0">${facDrvTxt(o.fac)}</p>
  ${Math.abs(dif) > 0.005 ? `<p class="m" style="color:#fbbf24">⚠️ Desde que se hizo la factura, la obra ha cambiado en ${dif > 0 ? '+' : ''}${f(dif)} (sin IVA). Para ponerla al día: «✏️ Modificar factura» → «Volver a cargar lo que tiene la obra ahora».</p>` : ''}
  <div class="acts"><div class="row"><span><button class="btn p" onclick="fFacEdit(${o.id})">✏️ Modificar factura</button>${facEsUlt(o.fac.num) ? `<button class="btn ko" onclick="facBorrar(${o.id})">🗑️ Borrar</button>` : ''}<button class="btn" onclick="fRect(${o.id})">↩️ Rectificativa (opcional)</button></span></div></div></details>`;
 }

@@ -31,7 +31,11 @@ service cloud.firestore {
         || (resource.data.tipo == 'ot' && resource.data.anulado == false && request.time < resource.data.vence
             && resource.data.get('repOk', false) == false && cambia(['rep', 'fRep'])
             && nuevo().rep is string && nuevo().rep.size() > 2 && nuevo().rep.size() < 300000
-            && nuevo().fRep == request.time);
+            && nuevo().fRep == request.time)
+        // página del ayudante: añade los partes para el cliente que hace sin orden (lista en pcs)
+        || (resource.data.tipo == 'ay' && resource.data.anulado == false && request.time < resource.data.vence
+            && cambia(['pcs', 'fPcs']) && nuevo().pcs is string && nuevo().pcs.size() < 900000
+            && nuevo().fPcs == request.time);
     }
   }
 }

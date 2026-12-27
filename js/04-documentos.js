@@ -86,6 +86,7 @@ const docFr = t =>
     ? `<div class="dc-fr" style="margin-top:22px;break-inside:avoid;page-break-inside:avoid"><div class="dc-lb" style="margin-bottom:6px">Vista frontal del cuadro eléctrico</div><img src="${t.fr.img}" alt="Vista frontal del cuadro eléctrico" style="display:block;width:100%;height:auto;max-height:240mm;object-fit:contain;border:1px solid #d5d9df;border-radius:6px"></div>`
     : '';
 function showDoc(h, t, x) {
+  if (typeof DOC_CAP === 'function') return DOC_CAP(t); // se prepara el PDF para Drive: no se enseña
   x = x || {};
   const o = document.createElement('div');
   o.className = 'ov';

@@ -93,7 +93,8 @@ function fAnt(oid) {
     d => {
       const n = emitirAnt(o, d);
       if (!n) return false;
-      toast('Factura de anticipo ' + n + ' emitida');
+      toast('Factura de anticipo ' + n + ' hecha' + (drvOn() ? ' · se guarda en Drive' : ''));
+      facDrvLuego();
       const i = o.ants.length - 1;
       setTimeout(() => pdfAnt(oid, i), 0);
     }
@@ -157,6 +158,7 @@ function fRectAnt(oid, i) {
       a.rect = { num, f: d.f, mot: String(d.mot).trim(), ref: a.num, refF: a.f, snap: rs };
       frAdd('R', num, d.f, o, rs, { ref: a.num, mot: a.rect.mot });
       toast('Rectificativa ' + num + ' emitida');
+      facDrvLuego();
       setTimeout(() => pdfRectAnt(oid, i), 0);
     }
   );
@@ -260,7 +262,7 @@ function rAnts(o) {
  ${ap ? `<p class="m">Anticipo acordado: ${o.antP} % = <b>${f(antImp(o))}</b> (IVA incluido). ${pend ? `Cobrado hasta ahora: ${f(cobrado(o))}. La obra queda ⏳ esperando anticipo hasta que lo cobres.` : '✅ Cobrado.'}</p>${pend ? '' : `<button class="btn ok" style="width:100%;margin:4px 0 8px" onclick="fAntConf(${o.id})">📩 ${o.antConf ? 'Volver a enviar la confirmación' : 'Confirmar al cliente que ha llegado'}</button>${o.antConf ? `<p class="m" style="margin-top:0">Confirmación enviada el ${esc(fD(o.antConf.f))}${o.antConf.fi ? ' · inicio reservado el ' + esc(fD(o.antConf.fi)) : ''}</p>` : ''}`}` : ''}
  ${A.map((a, i) => {
    const d = D.find(x => x.ant === a);
-   return `<div class="ln" style="align-items:center"><span>🅰️ Factura de anticipo ${esc(a.num)}<br><span class="m">${esc(fD(a.f))} · ${a.pct} %</span>${a.rect ? `<br><span class="m">Anulada por ${esc(a.rect.num)} (${esc(a.rect.f)}) · ${esc(a.rect.mot)}</span>` : `<br><span class="m">${d && d.pen > 0.005 ? 'Pendiente de cobro: ' + f(d.pen) : '✅ Cobrada'}</span>`}${a.rect ? '' : facVerHtml(o, i)}</span><span><b class="pr">${f(a.snap.t)}</b><button class="btn" onclick="pdfAnt(${o.id},${i})" aria-label="PDF">📄</button>${a.rect ? '' : `<button class="btn" onclick="fFacEdit(${o.id},${i})" aria-label="Modificar">✏️</button>`}${!a.rect && !o.fac && facEsUlt(a.num) ? `<button class="btn ko" onclick="facBorrar(${o.id},${i})" aria-label="Borrar">🗑️</button>` : ''}${a.rect ? `<button class="btn" onclick="pdfRectAnt(${o.id},${i})">📄 Rectif.</button>` : o.fac ? '' : `<button class="btn" onclick="fRectAnt(${o.id},${i})">↩️</button>`}</span></div>`;
+   return `<div class="ln" style="align-items:center"><span>🅰️ Factura de anticipo ${esc(a.num)}<br><span class="m">${esc(fD(a.f))} · ${a.pct} %</span>${a.rect ? `<br><span class="m">Anulada por ${esc(a.rect.num)} (${esc(a.rect.f)}) · ${esc(a.rect.mot)}</span>` : `<br><span class="m">${d && d.pen > 0.005 ? 'Pendiente de cobro: ' + f(d.pen) : '✅ Cobrada'}</span>`}${a.rect ? '' : facVerHtml(o, i)}${a.rect ? '' : '<br>' + facDrvTxt(a)}</span><span><b class="pr">${f(a.snap.t)}</b><button class="btn" onclick="pdfAnt(${o.id},${i})" aria-label="PDF">📄</button>${a.rect ? '' : `<button class="btn" onclick="fFacEdit(${o.id},${i})" aria-label="Modificar">✏️</button>`}${!a.rect && !o.fac && facEsUlt(a.num) ? `<button class="btn ko" onclick="facBorrar(${o.id},${i})" aria-label="Borrar">🗑️</button>` : ''}${a.rect ? `<button class="btn" onclick="pdfRectAnt(${o.id},${i})">📄 Rectif.</button>` : o.fac ? '' : `<button class="btn" onclick="fRectAnt(${o.id},${i})">↩️</button>`}</span></div>`;
  }).join('')}
  ${o.fac ? (antsA(o).length ? '<p class="m">✅ Descontado' + (antsA(o).length > 1 ? 's' : '') + ' en la factura final ' + esc(o.fac.num) + '.</p>' : '') : `<div class="acts"><div class="row"><span><button class="btn ok" onclick="fAnt(${o.id})">🧾 Factura de anticipo</button>${pend && o.tel ? `<button class="btn" onclick="antWa(${o.id})">💬 Pedir anticipo</button>` : ''}</span></div></div>`}</details>`;
 }

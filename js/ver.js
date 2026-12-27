@@ -261,7 +261,7 @@
         A.length ? `<h3 style="margin:18px 0 4px">${t} · ${A.length}</h3>${A.map(it).join('')}` : '',
       pend = L.filter(o => !o.e.ok),
       hechas = L.filter(o => o.e.ok);
-    V.innerHTML = `<div class="card"><div class="m">${emp ? esc(emp) + ' · ' : ''}MIS ÓRDENES DE TRABAJO</div><b style="font-size:20px">Hola, ${esc(T_(j.nom, 60))}</b><p class="m" style="margin:6px 0 0">Aquí tienes las órdenes que te mandan. Toca una para verla y, al terminar, envía tu parte con las horas y el material.</p><p class="m" style="margin:6px 0 0">📌 Guarda esta página en la pantalla de inicio (menú del navegador → «Añadir a pantalla de inicio»).</p></div>
+    V.innerHTML = `<div class="card"><div class="m">${emp ? esc(emp) + ' · ' : ''}MIS ÓRDENES DE TRABAJO</div><b style="font-size:20px">Hola, ${esc(T_(j.nom, 60))}</b><p class="m" style="margin:6px 0 0">Aquí tienes las órdenes que te mandan. Toca una para verla y, al terminar, envía tu parte con las horas y el material.</p><button class="btn p big" id="npc" type="button" style="margin-top:10px">📝 Nuevo parte para el cliente</button><p class="m" style="margin:6px 0 0">📌 Guarda esta página en la pantalla de inicio (menú del navegador → «Añadir a pantalla de inicio»).</p></div>
  ${sec(
    '⚠️ Atrasadas',
    pend.filter(o => o.f < td)
@@ -275,7 +275,8 @@
    'Próximas',
    pend.filter(o => o.f > masD(td, 1))
  )}
- ${pend.length ? '' : '<p class="m" style="text-align:center;margin-top:20px">No tienes órdenes pendientes.</p>'}${hechas.length ? sec('✅ Aceptadas', hechas.slice(0, 15)) : ''}<p class="nota">Esta página se actualiza sola.</p>`;
+ ${pend.length ? '' : '<p class="m" style="text-align:center;margin-top:20px">No tienes órdenes pendientes.</p>'}${hechas.length ? sec('✅ Aceptadas', hechas.slice(0, 15)) : ''}${misPcs(a)}<p class="nota">Esta página se actualiza sola.</p>`;
+    document.getElementById('npc').onclick = () => parteSuelto(O);
     if (!dueno) {
       let ya = false;
       try {
@@ -288,6 +289,185 @@
     otT = setTimeout(() => {
       if (!document.hidden) cargaAy();
     }, 60000);
+  }
+  /* ---------- partes para el cliente sin orden ----------
+     El ayudante los hace desde su página: datos del cliente, trabajo realizado y firma. Se guardan en el campo pcs
+     de su página (lista en JSON); el dueño los recoge en su app y apunta en pcOk los que ya ha guardado. */
+  const lista = (x, n) => {
+    try {
+      return A_(JSON.parse(x || '[]'), n);
+    } catch (_) {
+      return [];
+    }
+  };
+  let AYD = null; // la página del ayudante tal como se leyó
+  function misPcs(a) {
+    AYD = a;
+    const ok = new Set(lista(a.pcOk, 500)),
+      L = lista(a.pcs, 60).filter(p => p && p.id);
+    if (!L.length) return '';
+    return `<h3 style="margin:18px 0 4px">📝 Mis partes para el cliente · ${L.length}</h3>${L.slice()
+      .reverse()
+      .map(
+        p =>
+          `<div class="card"><div class="row"><b>${esc(T_(p.cli, 120))}</b>${ok.has(p.id) ? '<span class="tag" style="color:#059669">✅ Recibido</span>' : '<span class="tag" style="color:#0369a1">📤 Enviado</span>'}</div><div class="m">${esc(diaL(T_(p.f, 10)))}${p.hi ? ' · ' + esc(T_(p.hi, 5)) + (p.hf ? '–' + esc(T_(p.hf, 5)) : '') : ''} · ${p.fir ? '✍️ Firmado por ' + esc(T_(p.fir.n, 80)) : 'Sin firmar'}</div><div class="m" style="white-space:pre-wrap">${esc(T_(p.trab, 300))}</div></div>`
+      )
+      .join('')}`;
+  }
+  function parteSuelto(O) {
+    const inp =
+        'width:100%;padding:10px;border:1px solid var(--b);border-radius:10px;font:inherit;font-size:16px;box-sizing:border-box',
+      obras = [];
+    O.forEach(o => {
+      if (o.obra && !obras.some(x => x.obra === o.obra)) obras.push(o);
+    });
+    const F = {
+      ob: '',
+      cli: '',
+      dir: '',
+      tel: '',
+      f: hoyS(),
+      hi: '',
+      hf: '',
+      tipo: 'Instalación',
+      desc: '',
+      trab: '',
+      fin: 'ok',
+      pend: '',
+      obs: ''
+    };
+    let fir = null;
+    const ov = document.createElement('div');
+    ov.id = 'ov-pc';
+    ov.style.cssText =
+      'position:fixed;inset:0;background:var(--bg,#eef2f7);overflow:auto;z-index:40;padding:12px';
+    const q = id => ov.querySelector('#' + id);
+    const lee = () =>
+      ov.querySelectorAll('[data-k]').forEach(x => {
+        F[x.dataset.k] = x.value;
+      });
+    const pinta = () => {
+      ov.innerHTML = `<div class="vw" style="padding:0"><div class="card" style="margin-top:0"><div class="row"><b style="font-size:19px">📝 Parte para el cliente</b><button class="btn" id="sx" type="button">Cerrar</button></div>
+ <p class="m" style="margin:4px 0 0">Rellénalo, enséñaselo al cliente para que firme y envíalo. Te llega a ti también.</p>
+ ${obras.length ? `<label for="sob">¿De qué obra es?</label><select id="sob" data-k="ob" style="${inp}"><option value="">Otro cliente (lo escribo)</option>${obras.map((o, i) => `<option value="${i}"${F.ob === String(i) ? ' selected' : ''}>${esc(T_(o.obra, 120))}</option>`).join('')}</select>` : ''}
+ <label for="scl">Cliente</label><input type="text" id="scl" data-k="cli" maxlength="120" value="${esc(F.cli)}">
+ <label for="sdi">Dirección</label><input type="text" id="sdi" data-k="dir" maxlength="200" value="${esc(F.dir)}">
+ <label for="ste">Teléfono (opcional)</label><input type="tel" id="ste" data-k="tel" maxlength="30" value="${esc(F.tel)}" inputmode="tel" style="${inp}">
+ <label for="sfe">Fecha</label><input type="date" id="sfe" data-k="f" value="${esc(F.f)}" style="${inp}"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label for="shi">Entrada</label><input type="time" id="shi" data-k="hi" value="${esc(F.hi)}" style="${inp}"></div><div><label for="shf">Salida</label><input type="time" id="shf" data-k="hf" value="${esc(F.hf)}" style="${inp}"></div></div>
+ <label for="sti">Tipo de trabajo</label><select id="sti" data-k="tipo" style="${inp}">${['Instalación', 'Avería', 'Reparación', 'Mantenimiento', 'Revisión'].map(x => `<option${F.tipo === x ? ' selected' : ''}>${x}</option>`).join('')}</select>
+ <label for="sde">Motivo o aviso (opcional)</label><input type="text" id="sde" data-k="desc" maxlength="200" value="${esc(F.desc)}" placeholder="Ej.: salta el diferencial">
+ <label for="str">Trabajo realizado</label><textarea id="str" data-k="trab" rows="5" style="${inp}">${esc(F.trab)}</textarea>
+ <label for="sfi">¿Cómo queda?</label><select id="sfi" data-k="fin" style="${inp}"><option value="ok"${F.fin === 'ok' ? ' selected' : ''}>✅ Trabajo terminado</option><option value="pend"${F.fin === 'pend' ? ' selected' : ''}>⏳ Queda trabajo pendiente</option></select>
+ <div style="${F.fin === 'pend' ? '' : 'display:none'}" id="spw"><label for="spe">Qué queda pendiente</label><textarea id="spe" data-k="pend" rows="2" style="${inp}">${esc(F.pend)}</textarea></div>
+ <label for="sob2">Observaciones para el cliente (opcional)</label><textarea id="sob2" data-k="obs" rows="2" style="${inp}">${esc(F.obs)}</textarea>
+ <p style="margin:12px 0 0">${fir ? `✍️ <b>Firmado por ${esc(fir.n)}</b>` : '✍️ <b>Sin firmar todavía</b>'}</p>
+ <button class="btn p big" id="sfr" type="button" style="margin-top:8px">👀 ${fir ? 'Volver a enseñarlo y firmar' : 'Enseñar el parte al cliente y que firme'}</button>
+ <button class="btn ok big" id="sen" type="button" style="margin-top:10px">📤 Enviar parte</button><div id="ser"></div>
+ <p class="m" style="margin:6px 0 0">Si el cliente no puede firmar ahora, envíalo igual: se le podrá mandar después para que lo firme.</p></div></div>`;
+      q('sx').onclick = () => ov.remove();
+      ov.oninput = ov.onchange = e => {
+        lee();
+        if (e.target.id === 'sfi') q('spw').style.display = F.fin === 'pend' ? '' : 'none';
+        if (e.target.id === 'sob' && e.type === 'change') {
+          const o = obras[+F.ob];
+          if (o) {
+            F.cli = T_(o.cli || o.obra, 120);
+            F.dir = T_(o.dir, 200);
+          }
+          pinta();
+        }
+      };
+      q('sfr').onclick = () => {
+        lee();
+        q('ser').innerHTML = '';
+        if (!F.cli.trim()) return no('Pon el cliente');
+        if (!F.trab.trim()) return no('Pon el trabajo realizado');
+        firma();
+      };
+      q('sen').onclick = envia;
+    };
+    const no = m => (q('ser').innerHTML = msg(m, 'ko'));
+    /* el cliente lo ve en el móvil del ayudante y firma con el dedo */
+    const firma = () => {
+      const w = document.createElement('div');
+      w.style.cssText =
+        'position:fixed;inset:0;background:var(--bg,#eef2f7);overflow:auto;z-index:50;padding:12px';
+      w.innerHTML = `<div class="vw" style="padding:0"><div class="card" style="margin-top:0"><div class="m">${esc(T_(((AYD && JSON.parse(AYD.d || '{}').e) || {}).nombre, 80))}</div><b style="font-size:20px">PARTE DE TRABAJO</b>
+ <p style="margin:8px 0 0"><b>Cliente:</b> ${esc(F.cli)}${F.dir ? `<br><b>Dirección:</b> ${esc(F.dir)}` : ''}<br><b>Fecha:</b> ${esc(diaL(F.f))}${F.hi ? `<br><b>Horario:</b> ${esc(F.hi)}${F.hf ? '–' + esc(F.hf) : ''}` : ''}<br><b>Tipo:</b> ${esc(F.tipo)}${F.desc ? ` · ${esc(F.desc)}` : ''}</p>
+ <label>Trabajo realizado</label><p style="margin:0;white-space:pre-wrap">${esc(F.trab)}</p>
+ <p style="margin:10px 0 0">${F.fin === 'pend' ? `⏳ <b>Queda pendiente:</b> ${esc(F.pend) || '—'}` : '✅ <b>Trabajo terminado</b>'}</p>
+ ${F.obs.trim() ? `<label>Observaciones</label><p style="margin:0;white-space:pre-wrap">${esc(F.obs)}</p>` : ''}
+ <p class="m" style="margin:12px 0 0">Con su firma confirma que el trabajo indicado está realizado. Este parte no es una factura.</p>
+ <label for="fn3">Nombre de quien firma</label><input type="text" id="fn3" maxlength="80" value="${esc((fir && fir.n) || F.cli)}">
+ <canvas id="fc3" width="600" height="240"></canvas>
+ <div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="bl3" type="button">🧽 Borrar firma</button><span style="flex:1"></span><button class="btn" id="fx3" type="button">Cancelar</button></div>
+ <button class="btn ok big" id="fok3" type="button">✍️ Firmar</button><div id="fer3"></div></div></div>`;
+      document.body.appendChild(w);
+      window.scrollTo(0, 0);
+      const F2 = { s: [] };
+      pad(w.querySelector('#fc3'), w.querySelector('#bl3'), F2);
+      w.querySelector('#fx3').onclick = () => w.remove();
+      w.querySelector('#fok3').onclick = () => {
+        const nm = w.querySelector('#fn3').value.trim(),
+          ko = m => (w.querySelector('#fer3').innerHTML = msg(m, 'ko'));
+        if (nm.length < 2) return ko('Escriba su nombre');
+        if (!F2.s.length) return ko('Falta la firma');
+        fir = { n: nm.slice(0, 80), s: F2.s };
+        w.remove();
+        pinta();
+        q('sen').scrollIntoView({ block: 'center' });
+      };
+    };
+    const envia = async () => {
+      lee();
+      if (!F.cli.trim()) return no('Pon el cliente');
+      if (!F.trab.trim()) return no('Pon el trabajo realizado');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(F.f)) return no('Pon la fecha');
+      const o = obras[+F.ob],
+        p = {
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          oid: o && o.oid != null ? o.oid : null,
+          cli: F.cli.trim().slice(0, 120),
+          dir: F.dir.trim().slice(0, 200),
+          tel: F.tel.trim().slice(0, 30),
+          f: F.f,
+          hi: F.hi.slice(0, 5),
+          hf: F.hf.slice(0, 5),
+          tipo: F.tipo,
+          desc: F.desc.trim().slice(0, 200),
+          trab: F.trab.trim().slice(0, 3000),
+          fin: F.fin === 'pend' ? 'pend' : 'ok',
+          pend: F.fin === 'pend' ? F.pend.trim().slice(0, 1500) : '',
+          obs: F.obs.trim().slice(0, 1500),
+          fir: fir ? { n: fir.n, s: fir.s } : null,
+          ts: Date.now()
+        };
+      const b = q('sen');
+      b.disabled = true;
+      b.textContent = 'Enviando…';
+      try {
+        /* se lee lo último y se quitan los que el dueño ya ha guardado, para que la lista no crezca */
+        const a = (await leer(AYN)) || {},
+          ok = new Set(lista(a.pcOk, 500)),
+          L = lista(a.pcs, 60).filter(x => x && x.id && !ok.has(x.id));
+        L.push(p);
+        await commit({ pcs: { stringValue: JSON.stringify(L) } }, ['pcs'], [ahora('fPcs')], AYN);
+        ov.remove();
+        cargaAy();
+        setTimeout(() => {
+          const x = document.createElement('div');
+          x.innerHTML = msg('✅ Parte enviado', 'ok');
+          V.prepend(x.firstChild);
+        }, 400);
+      } catch (_) {
+        b.disabled = false;
+        b.textContent = '📤 Enviar parte';
+        no('No se ha podido enviar. Comprueba la conexión y vuelve a intentarlo.');
+      }
+    };
+    pinta();
+    document.body.appendChild(ov);
+    window.scrollTo(0, 0);
   }
   /* orden de trabajo: la ve el ayudante y rellena su parte */
   let otT = null,
