@@ -260,9 +260,9 @@ function rAnts(o) {
  ${ap ? `<p class="m">Anticipo acordado: ${o.antP} % = <b>${f(antImp(o))}</b> (IVA incluido). ${pend ? `Cobrado hasta ahora: ${f(cobrado(o))}. La obra queda ⏳ esperando anticipo hasta que lo cobres.` : '✅ Cobrado.'}</p>${pend ? '' : `<button class="btn ok" style="width:100%;margin:4px 0 8px" onclick="fAntConf(${o.id})">📩 ${o.antConf ? 'Volver a enviar la confirmación' : 'Confirmar al cliente que ha llegado'}</button>${o.antConf ? `<p class="m" style="margin-top:0">Confirmación enviada el ${esc(fD(o.antConf.f))}${o.antConf.fi ? ' · inicio reservado el ' + esc(fD(o.antConf.fi)) : ''}</p>` : ''}`}` : ''}
  ${A.map((a, i) => {
    const d = D.find(x => x.ant === a);
-   return `<div class="ln" style="align-items:center"><span>${esc(a.num)} · ${esc(fD(a.f))} · ${a.pct} %${a.rect ? `<br><span class="m">Anulada por ${esc(a.rect.num)} (${esc(a.rect.f)}) · ${esc(a.rect.mot)}</span>` : `<br><span class="m">${d && d.pen > 0.005 ? 'Pendiente de cobro: ' + f(d.pen) : '✅ Cobrada'}</span>`}</span><span><b class="pr">${f(a.snap.t)}</b><button class="btn" onclick="pdfAnt(${o.id},${i})">📄</button>${a.rect ? `<button class="btn" onclick="pdfRectAnt(${o.id},${i})">📄 Rectif.</button>` : o.fac ? '' : `<button class="btn" onclick="fRectAnt(${o.id},${i})">↩️</button>`}</span></div>`;
+   return `<div class="ln" style="align-items:center"><span>🅰️ Factura de anticipo ${esc(a.num)}<br><span class="m">${esc(fD(a.f))} · ${a.pct} %</span>${a.rect ? `<br><span class="m">Anulada por ${esc(a.rect.num)} (${esc(a.rect.f)}) · ${esc(a.rect.mot)}</span>` : `<br><span class="m">${d && d.pen > 0.005 ? 'Pendiente de cobro: ' + f(d.pen) : '✅ Cobrada'}</span>`}</span><span><b class="pr">${f(a.snap.t)}</b><button class="btn" onclick="pdfAnt(${o.id},${i})">📄</button>${a.rect ? `<button class="btn" onclick="pdfRectAnt(${o.id},${i})">📄 Rectif.</button>` : o.fac ? '' : `<button class="btn" onclick="fRectAnt(${o.id},${i})">↩️</button>`}</span></div>`;
  }).join('')}
- ${o.fac ? (antsA(o).length ? '<p class="m">Descontados en la factura final ' + esc(o.fac.num) + '.</p>' : '') : `<div class="acts"><div class="row"><span><button class="btn ok" onclick="fAnt(${o.id})">🧾 Factura de anticipo</button>${pend && o.tel ? `<button class="btn" onclick="antWa(${o.id})">💬 Pedir anticipo</button>` : ''}</span></div></div>`}</details>`;
+ ${o.fac ? (antsA(o).length ? '<p class="m">✅ Descontado' + (antsA(o).length > 1 ? 's' : '') + ' en la factura final ' + esc(o.fac.num) + '.</p>' : '') : `<div class="acts"><div class="row"><span><button class="btn ok" onclick="fAnt(${o.id})">🧾 Factura de anticipo</button>${pend && o.tel ? `<button class="btn" onclick="antWa(${o.id})">💬 Pedir anticipo</button>` : ''}</span></div></div>`}</details>`;
 }
 function antMsg(o) {
   const e = S.emp,
@@ -289,4 +289,64 @@ function rAntp() {
  <div class="row" style="margin-top:8px"><span>${a ? `<button class="btn" onclick="pdfAnt(${o.id},${o.ants.indexOf(a)})">📄 Factura</button>` : `<button class="btn ok" onclick="fAnt(${o.id})">🧾 Factura de anticipo</button>`}${o.tel ? `<button class="btn" onclick="antWa(${o.id})">💬 Pedir</button>` : ''}<button class="btn p" onclick="fCob(${o.id})">+ Cobro</button><button class="btn" onclick="verObra(${o.id})">Ver obra</button></span></div></div>`;
    }).join('') || '<p class="m">No hay anticipos pendientes. 👍</p>'
  }`;
+}
+/* ---------- que se vea claro qué factura es cada una (anticipo / final) y cómo van juntas ---------- */
+const antNums = o =>
+  antsA(o)
+    .map(a => a.num)
+    .join(', ');
+/* «Factura de anticipo F2026-0003» / «Factura final F2026-0004 (descuenta el anticipo F2026-0003)» / «Factura F2026-0004» */
+function facLbl(o, d, corto) {
+  if (d.ant) return 'Factura de anticipo ' + d.num + (corto ? '' : ' (' + d.ant.pct + ' %)');
+  const A = antsA(o);
+  return A.length
+    ? 'Factura final ' +
+        d.num +
+        (corto ? '' : ' (descuenta ' + (A.length == 1 ? 'el anticipo ' : 'los anticipos ') + antNums(o) + ')')
+    : 'Factura ' + d.num;
+}
+/* en la obra: las facturas en orden, con lo que suma cada una y lo que falta por cobrar */
+function rFacCad(o) {
+  const A = antsA(o);
+  if (!A.length) return '';
+  const D = docsO(o),
+    tot = o.fac ? facturado(o) : otot(o).t,
+    cob = cobrado(o),
+    paso = (n, tit, sub, imp, est) =>
+      `<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 0"><b style="flex:none;width:26px;height:26px;border-radius:50%;background:var(--bt);display:flex;align-items:center;justify-content:center;font-size:13px">${n}</b><div style="flex:1;min-width:0"><b>${tit}</b><br><span class="m">${sub}</span>${est ? `<br><span style="font-size:14px">${est}</span>` : ''}</div><b class="pr" style="flex:none">${imp}</b></div>`,
+    flecha = '<div class="m" style="padding-left:6px;line-height:1">↓</div>',
+    est = d =>
+      d.pen > 0.005
+        ? `<span style="color:#fbbf24">⏳ Falta cobrar ${f(d.pen)}</span>`
+        : '<span style="color:#34d399">✅ Cobrada</span>';
+  const pasos = A.map((a, i) => {
+    const d = D.find(x => x.ant === a);
+    return paso(
+      i + 1,
+      '🅰️ Factura de anticipo ' + esc(a.num),
+      `${a.pct} % por adelantado · ${esc(fD(a.f))}`,
+      f(a.snap.t),
+      d ? est(d) : ''
+    );
+  });
+  const df = D.find(x => x.fac);
+  pasos.push(
+    o.fac
+      ? paso(
+          A.length + 1,
+          '🧾 Factura final ' + esc(o.fac.num),
+          `Todo el trabajo menos ${A.length == 1 ? 'el anticipo' : 'los anticipos'} ${esc(antNums(o))} · ${esc(fD(o.fac.f))}`,
+          f(o.fac.snap.t),
+          df ? est(df) : ''
+        )
+      : paso(
+          A.length + 1,
+          '🧾 Factura final',
+          `Aún no emitida. Al terminar, llevará todo el trabajo y descontará ${A.length == 1 ? 'el anticipo' : 'los anticipos'} ${esc(antNums(o))}: el cliente solo paga lo que falta.`,
+          o.pres > 0 || otot(o).t > 0 ? '≈ ' + f(r2(otot(o).t - A.reduce((s, a) => s + a.snap.t, 0))) : '',
+          ''
+        )
+  );
+  return `<div class="card" style="margin:8px 0;padding:10px 12px"><b>📑 Facturas de esta obra</b><p class="m" style="margin:2px 0 4px">Son facturas distintas, cada una con su número, pero van juntas: la final descuenta el anticipo.</p>${pasos.join(flecha)}
+ <div class="ln" style="border-top:1px solid var(--b);margin-top:4px"><span>Total de la obra${o.fac ? '' : ' (aprox.)'}</span><b>${f(tot)}</b></div><div class="ln"><span>Cobrado</span><span>${f(cob)}</span></div>${tot - cob > 0.005 ? `<div class="ln"><span>Falta por cobrar</span><b style="color:#fbbf24">${f(r2(tot - cob))}</b></div>` : ''}</div>`;
 }

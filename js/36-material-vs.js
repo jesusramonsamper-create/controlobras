@@ -52,12 +52,15 @@ function rMatVs(o) {
   if (!V) return '';
   const term = o.estado === 'Terminada',
     pc = V.totP ? Math.round((V.totG / V.totP) * 100) : 0,
-    col = V.masE > 0 ? '#fb7185' : pc >= 90 ? '#fbbf24' : '#34d399',
+    /* rojo solo si el total gastado pasa del presupuesto; naranja si te acercas (90 % o más) */
+    over = V.totP > 0 && V.totG > V.totP + 0.005,
+    cerca = !over && pc >= 90,
+    col = over ? '#fb7185' : cerca ? '#fb923c' : '#34d399',
     est = x =>
       !x.enP
-        ? `<span style="color:#fbbf24">fuera de presupuesto</span>`
+        ? `<span style="color:#38bdf8">no estaba en el presupuesto</span>`
         : x.mas > 0
-          ? `<span style="color:#fb7185">te pasas ${mvCant(x.mas)} ${esc(x.u)} · ${f(x.mas * x.pv)}</span>`
+          ? `<span style="color:#fb923c">${mvCant(x.mas)} ${esc(x.u)} más de lo previsto · ${f(x.mas * x.pv)}</span>`
           : x.g === 0
             ? `<span class="m">${term ? 'no se gastó' : 'sin gastar aún'}</span>`
             : x.quedan > 0
@@ -68,16 +71,16 @@ function rMatVs(o) {
     .sort((a, b) => orden(a) - orden(b) || a.nom.localeCompare(b.nom))
     .map(
       x =>
-        `<div class="ln mv"><span>${x.mas > 0 || !x.enP ? '⚠️' : x.g && !x.quedan ? '✅' : '📦'} ${esc(x.nom)}<br>${est(x)}${x.ya ? ` <span class="tag">${mvCant(x.ya)} ya en factura</span>` : ''}</span><b style="white-space:nowrap">${mvCant(x.g)} <span class="m">/ ${mvCant(x.p)} ${esc(x.u)}</span></b></div>`
+        `<div class="ln mv"><span>${!x.enP ? '➕' : x.mas > 0 ? '🔸' : x.g && !x.quedan ? '✅' : '📦'} ${esc(x.nom)}<br>${est(x)}${x.ya ? ` <span class="tag">${mvCant(x.ya)} ya en factura</span>` : ''}</span><b style="white-space:nowrap">${mvCant(x.g)} <span class="m">/ ${mvCant(x.p)} ${esc(x.u)}</span></b></div>`
     )
     .join('');
   const msg = [
-    V.masE > 0 ? `<b style="color:#fb7185">De más: ${f(V.masE)}</b>` : '',
+    V.masE > 0 ? `De más o fuera del presupuesto: <b>${f(V.masE)}</b>` : '',
     V.quedanE > 0 ? `${term ? 'Sobró' : 'Queda por gastar'}: ${f(V.quedanE)}` : ''
   ]
     .filter(Boolean)
     .join(' · ');
-  return `<details class="chk" id="mv${o.id}"${ABR.has('v' + o.id) ? ' open' : ''} ontoggle="togDet('v${o.id}',this.open)"><summary>📦 Material gastado / presupuestado · <span style="color:${col}">${pc}%</span>${V.masE > 0 ? ' <span class="tag" style="color:#fb7185">te pasas</span>' : ''}</summary>
+  return `<details class="chk" id="mv${o.id}"${ABR.has('v' + o.id) ? ' open' : ''} ontoggle="togDet('v${o.id}',this.open)"><summary>📦 Material gastado / presupuestado · <span style="color:${col}">${pc}%</span>${over ? ' <span class="tag" style="color:#fb7185">te pasas</span>' : cerca ? ' <span class="tag" style="color:#fb923c">cerca del límite</span>' : ''}</summary>
   <p class="m" style="margin:6px 0">Gastado ${f(V.totG)} de ${f(V.totP)} presupuestados (a precio de venta)${V.costeG ? ` · te ha costado ${f(V.costeG)}` : ''}. Cuenta lo que apuntas en el diario, en las órdenes de trabajo y en la obra.</p>
   <div style="height:8px;background:var(--b);border-radius:4px;overflow:hidden" role="img" aria-label="Material gastado: ${pc}%"><div style="width:${Math.min(100, pc)}%;height:100%;background:${col}"></div></div>
   ${msg ? `<p style="margin:8px 0 4px">${msg}</p>` : ''}

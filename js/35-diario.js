@@ -737,7 +737,7 @@ function diaMasTxt(ob) {
   const V = typeof matVs === 'function' && matVs(ob),
     L = V ? V.L.filter(x => x.enP && x.mas > 0) : [];
   return L.length
-    ? `<p class="m" style="color:#fb7185;font-size:13px;margin:8px 0 0">⚠️ Te pasas en: ${L.map(x => esc(x.nom) + ' (+' + mvCant(x.mas) + ' ' + esc(x.u) + ')').join(', ')}</p>`
+    ? `<p class="m" style="color:#fb923c;font-size:13px;margin:8px 0 0">🔸 Más de lo previsto en: ${L.map(x => esc(x.nom) + ' (+' + mvCant(x.mas) + ' ' + esc(x.u) + ')').join(', ')}</p>`
     : '';
 }
 // Aviso en Inicio por la tarde si hoy no has apuntado nada

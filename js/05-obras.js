@@ -135,9 +135,10 @@ function fGO(oid) {
 }
 function fCob(oid) {
   const o = obra(oid),
-    pen = antPend(o) ? r2(antImp(o) - cobrado(o)) : r2(otot(o).t - cobrado(o));
+    pen = antPend(o) ? r2(antImp(o) - cobrado(o)) : r2(otot(o).t - cobrado(o)),
+    dp = typeof docsO === 'function' ? docsO(o).find(d => d.pen > 0.005) : null;
   form(
-    'Registrar cobro / anticipo',
+    dp ? 'Cobro de la ' + facLbl(o, dp, 1).replace(/^F/, 'f') : 'Registrar cobro / anticipo',
     [
       { k: 'i', l: 'Importe cobrado (con IVA)', t: 'number', v: pen > 0 ? pen : '', r: 1 },
       { k: 'f', l: 'Fecha de cobro', t: 'date', v: hoy() }

@@ -111,7 +111,7 @@ function recMsg(o, d) {
     e = (x.snap && x.snap.e) || S.emp,
     pen = d.pen,
     ven = d.v && d.v < lhoy();
-  return `Hola ${o.nombre}, te escribo por la factura ${d.ant ? 'de anticipo ' : ''}${d.num} del ${fD(d.f)}, de la que quedan ${f(pen)} pendientes${ven ? ` (venció el ${fD(d.v)})` : ''}. ${e.iban ? 'Puedes pagarla por transferencia al IBAN ' + e.iban + '. ' : ''}Si ya la has pagado, no hagas caso a este mensaje. Muchas gracias. Un saludo, ${e.nombre}`;
+  return `Hola ${o.nombre}, te escribo por la ${d.ant ? 'factura de anticipo ' + d.num : antsA(o).length ? 'factura final ' + d.num + ' (ya descontado el anticipo)' : 'factura ' + d.num} del ${fD(d.f)}, de la que quedan ${f(pen)} pendientes${ven ? ` (venció el ${fD(d.v)})` : ''}. ${e.iban ? 'Puedes pagarla por transferencia al IBAN ' + e.iban + '. ' : ''}Si ya la has pagado, no hagas caso a este mensaje. Muchas gracias. Un saludo, ${e.nombre}`;
 }
 const marcaRec = d => {
   const x = d.ant || d.fac;
@@ -176,7 +176,7 @@ function rCobros() {
              : `Vence en ${pl(-dv, 'día', 'días')}`,
        rc = x.rec || [],
        nq = JSON.stringify(d.num).replace(/"/g, "'");
-     return `<div class="card"${ven ? ' style="border-left:4px solid #fb7185"' : ''}><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><div style="flex:1;min-width:0"><b>${esc(o.nombre)}</b>${o.desc ? `<br><span class="m">🔨 ${esc(o.desc)}</span>` : ''}<br><span class="m">${d.ant ? 'Anticipo · ' : ''}${esc(d.num)} · ${esc(fD(d.f))}${d.v ? ' · vence ' + esc(fD(d.v)) : ''}</span></div>
+     return `<div class="card"${ven ? ' style="border-left:4px solid #fb7185"' : ''}><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><div style="flex:1;min-width:0"><b>${esc(o.nombre)}</b>${o.desc ? `<br><span class="m">🔨 ${esc(o.desc)}</span>` : ''}<br><span class="m">${esc(facLbl(o, d))} · ${esc(fD(d.f))}${d.v ? ' · vence ' + esc(fD(d.v)) : ''}</span></div>
   <div style="text-align:right"><b style="color:${ven ? '#fb7185' : '#fbbf24'};font-size:17px">${f(pen)}</b><br><span class="m">de ${f(d.t)}</span></div></div>
   <p class="m" style="margin:6px 0">${tocaRec({ ven, d }) ? '<b style="color:#fbbf24">🔔 Toca recordar</b> · ' : ''}${ven ? '🔴' : '⏳'} ${st}${rc.length ? ` · 📨 recordado ${pl(rc.length, 'vez', 'veces')}, la última el ${esc(fD(rc[rc.length - 1]))}` : ''}</p>
   <div class="row"><span><button class="btn ok" onclick="recWa(${o.id},${esc(nq)})">💬 Recordar</button>${o.mail ? `<button class="btn" onclick="recMail(${o.id},${esc(nq)})">✉️ Email</button>` : ''}${o.tel ? `<a class="btn" href="tel:${esc(String(o.tel).replace(/[^\d+]/g, ''))}" style="text-decoration:none">📞 Llamar</a>` : ''}<button class="btn" onclick="verDoc(${o.id},${esc(nq)})">📄 Factura</button><button class="btn p" onclick="fCob(${o.id})">+ Cobro</button></span></div></div>`;
