@@ -82,7 +82,7 @@ test('2. te llega a «Ayudantes»; al guardarlo queda en tus partes, firmado, y 
   await app.run(p => { PUB[p.tok] = p.d; ptEnlOk = () => true; window.FB = { updateDoc: async (ref, x) => { __upd.push(x); }, doc: (db, c, id) => ({ id }) }; tab = 'equipo'; render(); }, { tok: aTok, d: docs[aTok] });
   const t = await app.page.innerText('#m');
   assert.match(t, /Partes para el cliente que ha hecho · 1/); assert.match(t, /Marta Prueba/);
-  await app.page.click('button:has-text("👀 Ver")');
+  await app.page.click('button:has-text("👀 Revisar y guardar")');
   assert.match(await app.page.innerText('.ov'), /Cambio de diferencial[\s\S]*Firmado por Marta Prueba/);
   await app.page.click('.ov [data-a="ok"]');
   const r = await app.run(() => { const p = S.pcl.at(-1); return { p: { obra: p.obra, cli: p.cliente, dir: p.dirT, h: p.h, tipo: p.tipo, estado: p.estado, firma: !!p.firma, ay: p.firma.ay, mats: p.mats }, upd: __upd.at(-1), txt: document.getElementById('m').innerText }; });
@@ -93,5 +93,32 @@ test('2. te llega a «Ayudantes»; al guardarlo queda en tus partes, firmado, y 
   const { pg } = await abrirVer('#a=' + aTok);
   assert.match(await pg.innerText('#v'), /✅ Recibido/);
   await pg.close();
+  assert.deepEqual(app.errores, []);
+});
+
+test('3. si pone otro nombre y firma otra persona: propone la obra por la dirección, se puede cambiar, y después también', async () => {
+  const r = await app.run(tok => {
+    S.obras.push({ id: 902, nombre: 'Luis Ejemplo', desc: 'Baño', dir: 'C/ Falsa 3', tel: '600000010', iva: 21, cobros: [], fac: null, estado: 'En Proceso', tareas: [] });
+    const L = [{ id: 'abc123', oid: null, cli: 'Ana (mujer de Marta)', dir: 'Calle Inventada 7', tel: '', f: lhoy(), h: 1, tipo: 'Avería', desc: '', trab: 'Cambio de enchufe', fin: 'ok', pend: '', obs: '', fir: { n: 'Ana', s: [[[10, 10], [50, 40]]] }, ts: Date.now() }];
+    PUB[tok] = { ...PUB[tok], pcs: JSON.stringify(L), pcOk: '[]' };
+    ayF(71).pcOk = [];
+    tab = 'equipo'; render();
+    return { sug: ayObraSug(L[0]).id, txt: document.getElementById('m').innerText };
+  }, aTok);
+  assert.equal(r.sug, 901, 'por la dirección'); assert.match(r.txt, /Ana \(mujer de Marta\)[\s\S]*📁 Marta Prueba · Cocina/);
+  await app.page.click('button:has-text("👀 Revisar y guardar")');
+  assert.equal(await app.page.inputValue('#ay-ob'), '901');
+  assert.match(await app.page.innerText('.ov'), /Elegida por parecido/);
+  await app.page.selectOption('#ay-ob', '902');
+  await app.page.click('.ov [data-a="ok"]');
+  const p = await app.run(() => { const p = S.pcl.at(-1); return { id: p.id, obra: p.obra, cli: p.cliente, fn: p.firma.n }; });
+  assert.deepEqual([p.obra, p.cli, p.fn], [902, 'Ana (mujer de Marta)', 'Ana']);
+  // después, desde el parte: «📁 Obra» → otra obra, y poner el nombre del cliente de la obra
+  await app.run(id => pclVer(id), p.id);
+  await app.page.click('#ov-doc button:has-text("📁 Obra: Luis Ejemplo")');
+  await app.page.selectOption('#pcl-ob', '901'); await app.page.check('#pcl-cl');
+  await app.page.click('.ov [data-a="ok"]');
+  const q = await app.run(id => { const p = pclF(id); return [p.obra, p.cliente, p.firma.n]; }, p.id);
+  assert.deepEqual(q, [901, 'Marta Prueba', 'Ana'], 'la firma sigue siendo de quien firmó');
   assert.deepEqual(app.errores, []);
 });

@@ -192,7 +192,45 @@ function pclVer(id) {
       pclFirma(id);
     };
     bar.prepend(b);
+    if (!p.dias && typeof obraOpts === 'function') {
+      const ob = document.createElement('button');
+      ob.className = 'btn';
+      ob.textContent = '📁 ' + (obra(p.obra) ? 'Obra: ' + obra(p.obra).nombre : 'Pasar a una obra');
+      ob.onclick = () => {
+        document.getElementById('ov-doc').remove();
+        pclObra(id);
+      };
+      bar.append(ob);
+    }
   }
+}
+/* cambiar (o poner) la obra de un parte para el cliente */
+function pclObra(id) {
+  const p = pclF(id);
+  if (!p) return;
+  const ov = document.createElement('div');
+  ov.className = 'ov';
+  ov.innerHTML = `<div class="box" style="max-width:480px"><div class="row"><b style="font-size:17px">📁 Obra del parte ${esc(p.num)}</b><button type="button" class="btn" data-a="x">Cancelar</button></div>
+ <p class="m">Cliente del parte: <b>${esc(p.cliente || '—')}</b>${p.firma ? ' · firmado por ' + esc(p.firma.n) : ''}</p>
+ <label for="pcl-ob">¿A qué obra va?</label><select id="pcl-ob">${obraOpts(obra(p.obra) || (typeof ayObraSug === 'function' ? ayObraSug({ cli: p.cliente, dir: p.dirT, tel: p.tel }) : null))}</select>
+ <label class="ck" style="margin-top:10px"><input type="checkbox" id="pcl-cl"> <span>Poner también el nombre del cliente de la obra en el parte</span></label>
+ <div class="acts"><button type="button" class="btn ok" data-a="ok">Guardar</button></div></div>`;
+  document.body.appendChild(ov);
+  ov.querySelector('[data-a=x]').onclick = () => ov.remove();
+  ov.querySelector('[data-a=ok]').onclick = () => {
+    const v = ov.querySelector('#pcl-ob').value,
+      o = v ? obra(+v) : null;
+    p.obra = o ? o.id : null;
+    if (o && ov.querySelector('#pcl-cl').checked) {
+      p.cliente = o.nombre;
+      if (!p.dirT) p.dirT = o.dir || '';
+      if (!p.tel) p.tel = o.tel || '';
+    }
+    save();
+    ov.remove();
+    render();
+    toast(o ? 'Parte ' + p.num + ' en la obra ' + onom(o) : 'Parte ' + p.num + ' sin obra');
+  };
 }
 function pclFirma(id) {
   const p = pclF(id);

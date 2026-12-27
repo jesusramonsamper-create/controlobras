@@ -405,12 +405,54 @@ const ayHm = (hi, hf) => {
     b = m(hf);
   return a != null && b != null && b > a ? Math.round(((b - a) / 60) * 100) / 100 : 0;
 };
-/* guarda en tu app el parte que hizo el ayudante (queda en «Partes para el cliente») */
-function ayPcOk(aid, pid) {
+/* obras para elegir: primero las que están en marcha */
+const obrasSel = () =>
+  [...S.obras].sort(
+    (a, b) => (a.estado === 'En Proceso' ? 0 : 1) - (b.estado === 'En Proceso' ? 0 : 1) || b.id - a.id
+  );
+/* la obra que más se parece a lo que escribió el ayudante (nombre, dirección o teléfono) */
+function ayObraSug(r) {
+  if (r.oid != null && obra(r.oid)) return obra(r.oid);
+  const n = norm(r.cli || ''),
+    d = norm(r.dir || ''),
+    t = String(r.tel || '')
+      .replace(/\D/g, '')
+      .slice(-9),
+    pal = s => s.split(/[^a-z0-9ñ]+/).filter(x => x.length > 2);
+  let mej = null,
+    pm = 0;
+  obrasSel().forEach(o => {
+    const on = norm(o.nombre || ''),
+      od = norm(o.dir || ''),
+      ot = String(o.tel || '')
+        .replace(/\D/g, '')
+        .slice(-9);
+    let p = 0;
+    if (t.length === 9 && t === ot) p += 5;
+    if (n && on && (on.includes(n) || n.includes(on))) p += 4;
+    else p += pal(n).filter(w => pal(on).includes(w)).length * 2;
+    if (d && od && (od.includes(d) || d.includes(od))) p += 3;
+    else p += pal(d).filter(w => pal(od).includes(w) && !/^(c|calle|avda|av|plaza|pl)$/.test(w)).length;
+    if (p > pm) {
+      pm = p;
+      mej = o;
+    }
+  });
+  return pm >= 2 ? mej : null;
+}
+const obraOpts = sel =>
+  `<option value="">— Sin obra —</option>${obrasSel()
+    .map(
+      o =>
+        `<option value="${o.id}"${sel && sel.id == o.id ? ' selected' : ''}>${esc(onom(o))}${o.estado && o.estado !== 'En Proceso' ? ' (' + esc(o.estado) + ')' : ''}</option>`
+    )
+    .join('')}`;
+/* guarda en tu app el parte que hizo el ayudante (queda en «Partes para el cliente»); oid = la obra elegida */
+function ayPcOk(aid, pid, oid) {
   const a = ayF(aid),
     r = ayPcs(aid).find(x => x.id === pid);
   if (!a || !r) return;
-  const o = r.oid != null ? obra(r.oid) : null,
+  const o = oid === undefined ? ayObraSug(r) : oid ? obra(+oid) : null,
     fe = dstr(new Date(r.ts || Date.now())),
     T = (v, n) => String(v == null ? '' : v).slice(0, n),
     pc = {
@@ -464,12 +506,15 @@ function ayPcVer(aid, pid) {
  <b>Trabajo realizado</b><p style="white-space:pre-wrap;margin:4px 0">${esc(r.trab)}</p>
  <p>${r.fin === 'pend' ? '⏳ <b>Queda pendiente:</b> ' + esc(r.pend || '—') : '✅ Trabajo terminado'}</p>${r.obs ? `<b>Observaciones</b><p style="white-space:pre-wrap;margin:4px 0">${esc(r.obs)}</p>` : ''}
  <p>${r.fir ? '✍️ Firmado por <b>' + esc(r.fir.n) + '</b>' : '✍️ Sin firmar'}</p>${r.fir ? firSvg(r.fir.s) : ''}
+ <label for="ay-ob">📁 ¿A qué obra va?</label><select id="ay-ob">${obraOpts(ayObraSug(r))}</select>
+ <p class="m" style="margin:4px 0 0">${r.oid != null && obra(r.oid) ? 'La eligió él de su lista.' : ayObraSug(r) ? 'Elegida por parecido con el nombre, la dirección o el teléfono: compruébala.' : 'No se parece a ninguna obra: elígela tú o déjalo sin obra.'} Da igual quién firmara: el nombre de la firma va aparte.</p>
  <div class="acts"><button type="button" class="btn ok" data-a="ok">💾 Guardar en mis partes</button></div></div>`;
   document.body.appendChild(ov);
   ov.querySelector('[data-a=x]').onclick = () => ov.remove();
   ov.querySelector('[data-a=ok]').onclick = () => {
+    const v = ov.querySelector('#ay-ob').value;
     ov.remove();
-    ayPcOk(aid, pid);
+    ayPcOk(aid, pid, v);
   };
 }
 const ayPend = id => (S.partes || []).filter(p => p.ay == id && p.estado !== 'hecho');
@@ -515,7 +560,7 @@ function rEquipo() {
   <div style="background:var(--bg);border-radius:10px;padding:8px;text-align:center"><div class="m" style="font-size:12px">${debe > 0 ? 'Le debes' : 'Cuenta'}</div><b style="color:${debe > 0 ? '#fbbf24' : '#34d399'}">${debe > 0 ? f(debe) : 'Al día'}</b></div>
  </div>
  ${R.length ? `<div style="margin-top:6px"><b style="color:#38bdf8">📋 Partes por revisar · ${R.length}</b>${R.map(ordLn).join('')}</div>` : ''}
- ${PC.length ? `<div style="margin-top:6px"><b style="color:#38bdf8">📝 Partes para el cliente que ha hecho · ${PC.length}</b>${PC.map(r => `<div class="ln" style="align-items:center"><span><b>${esc(r.cli)}</b><br><span class="m">${esc(fD(r.f))} · ${r.fir ? '✍️ firmado' : 'sin firmar'}${r.oid != null && obra(r.oid) ? ' · ' + esc(onom(obra(r.oid))) : ''}</span></span><span><button class="btn" onclick="ayPcVer(${a.id},'${esc(r.id)}')">👀 Ver</button><button class="btn ok" onclick="ayPcOk(${a.id},'${esc(r.id)}')">💾 Guardar</button></span></div>`).join('')}</div>` : ''}
+ ${PC.length ? `<div style="margin-top:6px"><b style="color:#38bdf8">📝 Partes para el cliente que ha hecho · ${PC.length}</b>${PC.map(r => `<div class="ln" style="align-items:center"><span><b>${esc(r.cli)}</b><br><span class="m">${esc(fD(r.f))} · ${r.fir ? '✍️ firmado' : 'sin firmar'}${ayObraSug(r) ? ' · 📁 ' + esc(onom(ayObraSug(r))) : ' · sin obra'}</span></span><span><button class="btn ok" onclick="ayPcVer(${a.id},'${esc(r.id)}')">👀 Revisar y guardar</button></span></div>`).join('')}</div>` : ''}
  <div style="margin-top:8px"><b>📄 Órdenes pendientes · ${P.length}</b>${P.map(ordLn).join('') || '<p class="m" style="margin:4px 0">No tiene órdenes pendientes. Asígnale una desde la orden, en «Quién la hace».</p>'}</div>
  ${herr.length ? `<div style="margin-top:8px"><b>🔧 Herramientas que se ha llevado · ${herr.length}</b>${herr.map(h => `<div style="padding:8px 0;border-bottom:1px solid var(--b)"><span>${esc(h.nom)}<br><span class="m">📍 ${esc(obra(h.ob) ? onom(obra(h.ob)) : '(obra borrada)')} · desde el ${esc(fD(h.lleva.f))}</span></span></div>`).join('')}</div>` : ''}
  <p class="m" style="margin:10px 0 0">📲 ${X ? 'Su página: ' + (X.vistas ? 'abierta ' + X.vistas + (X.vistas == 1 ? ' vez' : ' veces') + (X.ultVista ? ', la última el ' + fDH(tsMs(X.ultVista)) : '') : 'aún no la ha abierto') : 'Aún no tiene su página'}</p>
