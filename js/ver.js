@@ -310,7 +310,7 @@
       .reverse()
       .map(
         p =>
-          `<div class="card"><div class="row"><b>${esc(T_(p.cli, 120))}</b>${ok.has(p.id) ? '<span class="tag" style="color:#059669">✅ Recibido</span>' : '<span class="tag" style="color:#0369a1">📤 Enviado</span>'}</div><div class="m">${esc(diaL(T_(p.f, 10)))}${p.hi ? ' · ' + esc(T_(p.hi, 5)) + (p.hf ? '–' + esc(T_(p.hf, 5)) : '') : ''} · ${p.fir ? '✍️ Firmado por ' + esc(T_(p.fir.n, 80)) : 'Sin firmar'}</div><div class="m" style="white-space:pre-wrap">${esc(T_(p.trab, 300))}</div></div>`
+          `<div class="card"><div class="row"><b>${esc(T_(p.cli, 120))}</b>${ok.has(p.id) ? '<span class="tag" style="color:#059669">✅ Recibido</span>' : '<span class="tag" style="color:#0369a1">📤 Enviado</span>'}</div><div class="m">${esc(diaL(T_(p.f, 10)))}${num(p.h) ? ' · ' + esc(String(num(p.h)).replace('.', ',')) + ' h' : ''} · ${p.fir ? '✍️ Firmado por ' + esc(T_(p.fir.n, 80)) : 'Sin firmar'}</div><div class="m" style="white-space:pre-wrap">${esc(T_(p.trab, 300))}</div></div>`
       )
       .join('')}`;
   }
@@ -327,8 +327,7 @@
       dir: '',
       tel: '',
       f: hoyS(),
-      hi: '',
-      hf: '',
+      h: '',
       tipo: 'Instalación',
       desc: '',
       trab: '',
@@ -353,7 +352,7 @@
  <label for="scl">Cliente</label><input type="text" id="scl" data-k="cli" maxlength="120" value="${esc(F.cli)}">
  <label for="sdi">Dirección</label><input type="text" id="sdi" data-k="dir" maxlength="200" value="${esc(F.dir)}">
  <label for="ste">Teléfono (opcional)</label><input type="tel" id="ste" data-k="tel" maxlength="30" value="${esc(F.tel)}" inputmode="tel" style="${inp}">
- <label for="sfe">Fecha</label><input type="date" id="sfe" data-k="f" value="${esc(F.f)}" style="${inp}"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label for="shi">Entrada</label><input type="time" id="shi" data-k="hi" value="${esc(F.hi)}" style="${inp}"></div><div><label for="shf">Salida</label><input type="time" id="shf" data-k="hf" value="${esc(F.hf)}" style="${inp}"></div></div>
+ <label for="sfe">Fecha</label><input type="date" id="sfe" data-k="f" value="${esc(F.f)}" style="${inp}"><label for="shh">Horas trabajadas</label><input type="number" id="shh" data-k="h" inputmode="decimal" step="0.25" min="0" placeholder="Ej.: 2,5" value="${esc(F.h)}" style="${inp}">
  <label for="sti">Tipo de trabajo</label><select id="sti" data-k="tipo" style="${inp}">${['Instalación', 'Avería', 'Reparación', 'Mantenimiento', 'Revisión'].map(x => `<option${F.tipo === x ? ' selected' : ''}>${x}</option>`).join('')}</select>
  <label for="sde">Motivo o aviso (opcional)</label><input type="text" id="sde" data-k="desc" maxlength="200" value="${esc(F.desc)}" placeholder="Ej.: salta el diferencial">
  <label for="str">Trabajo realizado</label><textarea id="str" data-k="trab" rows="5" style="${inp}">${esc(F.trab)}</textarea>
@@ -393,7 +392,7 @@
       w.style.cssText =
         'position:fixed;inset:0;background:var(--bg,#eef2f7);overflow:auto;z-index:50;padding:12px';
       w.innerHTML = `<div class="vw" style="padding:0"><div class="card" style="margin-top:0"><div class="m">${esc(T_(((AYD && JSON.parse(AYD.d || '{}').e) || {}).nombre, 80))}</div><b style="font-size:20px">PARTE DE TRABAJO</b>
- <p style="margin:8px 0 0"><b>Cliente:</b> ${esc(F.cli)}${F.dir ? `<br><b>Dirección:</b> ${esc(F.dir)}` : ''}<br><b>Fecha:</b> ${esc(diaL(F.f))}${F.hi ? `<br><b>Horario:</b> ${esc(F.hi)}${F.hf ? '–' + esc(F.hf) : ''}` : ''}<br><b>Tipo:</b> ${esc(F.tipo)}${F.desc ? ` · ${esc(F.desc)}` : ''}</p>
+ <p style="margin:8px 0 0"><b>Cliente:</b> ${esc(F.cli)}${F.dir ? `<br><b>Dirección:</b> ${esc(F.dir)}` : ''}<br><b>Fecha:</b> ${esc(diaL(F.f))}${num(F.h) ? `<br><b>Horas:</b> ${esc(String(num(F.h)).replace('.', ','))} h` : ''}<br><b>Tipo:</b> ${esc(F.tipo)}${F.desc ? ` · ${esc(F.desc)}` : ''}</p>
  <label>Trabajo realizado</label><p style="margin:0;white-space:pre-wrap">${esc(F.trab)}</p>
  <p style="margin:10px 0 0">${F.fin === 'pend' ? `⏳ <b>Queda pendiente:</b> ${esc(F.pend) || '—'}` : '✅ <b>Trabajo terminado</b>'}</p>
  ${F.obs.trim() ? `<label>Observaciones</label><p style="margin:0;white-space:pre-wrap">${esc(F.obs)}</p>` : ''}
@@ -431,8 +430,7 @@
           dir: F.dir.trim().slice(0, 200),
           tel: F.tel.trim().slice(0, 30),
           f: F.f,
-          hi: F.hi.slice(0, 5),
-          hf: F.hf.slice(0, 5),
+          h: num(F.h),
           tipo: F.tipo,
           desc: F.desc.trim().slice(0, 200),
           trab: F.trab.trim().slice(0, 3000),

@@ -57,12 +57,12 @@ test('1. Pepe hace un parte para el cliente desde su página: elige la obra, pon
   assert.equal(await pg.inputValue('#scl'), 'Marta Prueba'); assert.equal(await pg.inputValue('#sdi'), 'C/ Inventada 7');
   await pg.click('#sen');
   assert.match(await pg.innerText('#ser'), /Pon el trabajo realizado/);
-  await pg.fill('#shi', '09:00'); await pg.fill('#shf', '11:30');
+  await pg.fill('#shh', '2.5');
   await pg.selectOption('#sti', 'Avería');
   await pg.fill('#str', 'Cambio de diferencial del cuadro general');
   await pg.click('#sfr');
   const t = await pg.innerText('body');
-  assert.match(t, /PARTE DE TRABAJO/); assert.match(t, /Cambio de diferencial/); assert.doesNotMatch(t, /Material/);
+  assert.match(t, /PARTE DE TRABAJO/); assert.match(t, /Horas: 2,5 h/); assert.match(t, /Cambio de diferencial/); assert.doesNotMatch(t, /Material/);
   const bx = await pg.locator('#fc3').boundingBox();
   await pg.mouse.move(bx.x + 40, bx.y + 60); await pg.mouse.down(); await pg.mouse.move(bx.x + 160, bx.y + 90, { steps: 8 }); await pg.mouse.up();
   await pg.click('#fok3');
@@ -72,7 +72,7 @@ test('1. Pepe hace un parte para el cliente desde su página: elige la obra, pon
   await pg.waitForFunction(() => /Mis partes para el cliente · 1/.test(document.body.innerText));
   const d = docs[aTok], L = JSON.parse(d.pcs);
   assert.deepEqual(d.mask, ['pcs']); assert.deepEqual(d.tr, ['fPcs']);
-  assert.equal(L.length, 1); assert.equal(L[0].oid, 901); assert.equal(L[0].tipo, 'Avería'); assert.equal(L[0].fir.n, 'Marta Prueba'); assert.ok(L[0].fir.s[0].length > 2);
+  assert.equal(L.length, 1); assert.equal(L[0].oid, 901); assert.equal(L[0].h, 2.5); assert.equal(L[0].tipo, 'Avería'); assert.equal(L[0].fir.n, 'Marta Prueba'); assert.ok(L[0].fir.s[0].length > 2);
   assert.match(await pg.innerText('#v'), /📤 Enviado/);
   assert.deepEqual(errs, []);
   await pg.close();

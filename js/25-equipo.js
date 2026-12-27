@@ -421,7 +421,7 @@ function ayPcOk(aid, pid) {
       dirT: T(r.dir, 200) || (o ? o.dir || '' : ''),
       tipo: T(r.tipo, 30) || 'Instalación',
       desc: T(r.desc, 200),
-      h: ayHm(r.hi, r.hf),
+      h: Math.max(0, Math.min(99, Math.round((+r.h || 0) * 100) / 100)) || ayHm(r.hi, r.hf),
       hi: T(r.hi, 5),
       hf: T(r.hf, 5),
       trab: T(r.trab, 3000),
@@ -460,7 +460,7 @@ function ayPcVer(aid, pid) {
   const ov = document.createElement('div');
   ov.className = 'ov';
   ov.innerHTML = `<div class="box" style="max-width:560px"><div class="row"><b style="font-size:17px">📝 Parte de ${esc(ayF(aid).nom)}</b><button type="button" class="btn" data-a="x">Cerrar</button></div>
- <p><b>Cliente:</b> ${esc(r.cli)}${r.dir ? '<br><b>Dirección:</b> ' + esc(r.dir) : ''}${r.tel ? '<br><b>Teléfono:</b> ' + esc(r.tel) : ''}<br><b>Fecha:</b> ${esc(fD(r.f))}${r.hi ? ' · ' + esc(r.hi) + (r.hf ? '–' + esc(r.hf) : '') : ''}<br><b>Tipo:</b> ${esc(r.tipo || '')}${r.desc ? ' · ' + esc(r.desc) : ''}</p>
+ <p><b>Cliente:</b> ${esc(r.cli)}${r.dir ? '<br><b>Dirección:</b> ' + esc(r.dir) : ''}${r.tel ? '<br><b>Teléfono:</b> ' + esc(r.tel) : ''}<br><b>Fecha:</b> ${esc(fD(r.f))}${+r.h > 0 ? ' · ' + esc(String(Math.round(+r.h * 100) / 100).replace('.', ',')) + ' h' : r.hi ? ' · ' + esc(r.hi) + (r.hf ? '–' + esc(r.hf) : '') : ''}<br><b>Tipo:</b> ${esc(r.tipo || '')}${r.desc ? ' · ' + esc(r.desc) : ''}</p>
  <b>Trabajo realizado</b><p style="white-space:pre-wrap;margin:4px 0">${esc(r.trab)}</p>
  <p>${r.fin === 'pend' ? '⏳ <b>Queda pendiente:</b> ' + esc(r.pend || '—') : '✅ Trabajo terminado'}</p>${r.obs ? `<b>Observaciones</b><p style="white-space:pre-wrap;margin:4px 0">${esc(r.obs)}</p>` : ''}
  <p>${r.fir ? '✍️ Firmado por <b>' + esc(r.fir.n) + '</b>' : '✍️ Sin firmar'}</p>${r.fir ? firSvg(r.fir.s) : ''}
