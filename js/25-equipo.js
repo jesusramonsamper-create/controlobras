@@ -133,7 +133,20 @@ function repLee(x) {
     const s = A(r.fir && r.fir.s, 400)
       .map(a => A(a, 2000).map(q => [Math.round(+q[0] || 0), Math.round(+q[1] || 0)]))
       .filter(a => a.length);
+    const pc = r.pc && typeof r.pc === 'object' ? r.pc : null,
+      L = v => A(v, 300).map(z => T(z, 120));
     return {
+      env: r.env === 0 ? 0 : 1,
+      carga: { h: L(r.carga && r.carga.h), m: L(r.carga && r.carga.m) },
+      pc: pc
+        ? {
+            cli: T(pc.cli, 120).trim(),
+            trab: T(pc.trab, 3000).trim(),
+            fin: pc.fin === 'pend' ? 'pend' : 'ok',
+            pend: T(pc.pend, 1500).trim(),
+            obs: T(pc.obs, 1500).trim()
+          }
+        : null,
       h: N(r.h),
       tar: A(r.tar, 300).map(v => !!v),
       mats: A(r.mats, 100)
@@ -153,27 +166,68 @@ function repLee(x) {
 }
 const ptRep = p => {
   const X = p.lnk && PUB[p.lnk];
-  return X && X.tipo === 'ot' && X.rep && !X.repOk && p.estado !== 'hecho'
-    ? { r: repLee(X.rep), f: tsMs(X.fRep), X }
-    : null;
+  if (!(X && X.tipo === 'ot' && X.rep && !X.repOk && p.estado !== 'hecho')) return null;
+  const r = repLee(X.rep);
+  return r && r.env ? { r, f: tsMs(X.fRep), X } : null;
 };
+const ayNom = p => (p.ay && ayF(p.ay) && ayF(p.ay).nom) || (p.env && p.env.a) || 'El ayudante';
+/* herramienta que se lleva a la obra de una orden (la marca el ayudante o tú): pasa a «En obra» y
+   se apunta quién se la llevó; al desmarcarla vuelve a donde estaba */
+function herrLleva(p, x, on) {
+  const hh = (S.herr || []).find(z => (x.hid && z.id === x.hid) || norm(z.nom) === norm(x.nom));
+  if (!hh) return;
+  if (on) {
+    if (hh.lleva && hh.lleva.p == p.id) return;
+    if (!hh.lleva) hh.ant = { ub: hh.ub || '', ob: hh.ob || '' };
+    hh.ub = 'Obra';
+    hh.ob = p.obra;
+    hh.lleva = { p: p.id, ay: p.ay || null, q: p.ay && ayF(p.ay) ? ayF(p.ay).nom : 'Yo', f: lhoy() };
+  } else if (hh.lleva && hh.lleva.p == p.id) {
+    Object.assign(hh, hh.ant || { ub: 'Taller', ob: '' });
+    delete hh.lleva;
+    delete hh.ant;
+  }
+}
+/* lo que marca el ayudante como cargado pasa a la orden (y las herramientas, a la obra) */
+function ptCargaSync(p) {
+  const X = p.lnk && PUB[p.lnk];
+  if (!X || !X.rep || X.repOk || p.estado === 'hecho') return false;
+  const r = repLee(X.rep);
+  if (!r) return false;
+  const k = JSON.stringify(r.carga);
+  if (k === (p.cargaH || '{"h":[],"m":[]}')) return false;
+  const H = new Set(r.carga.h),
+    Mt = new Set(r.carga.m);
+  p.herr.forEach(x => {
+    const on = H.has(x.nom);
+    if (!!x.ok !== on) {
+      x.ok = on;
+      herrLleva(p, x, on);
+    }
+  });
+  p.mats.forEach(m => (m.ok = Mt.has(m.nom)));
+  p.cargaH = k;
+  return true;
+}
 /* avisos: un parte nuevo o cambiado */
 function ptRepSync() {
   let ch = false;
   (S.partes || []).forEach(p => {
+    if (ptCargaSync(p)) ch = true;
     const R = ptRep(p);
-    if (R && R.f > (p.repV || 0)) {
-      toast(
-        '📋 ' +
-          ((p.ay && ayF(p.ay) && ayF(p.ay).nom) || (p.env && p.env.a) || 'El ayudante') +
-          ' ha enviado el parte de ' +
-          ptNom(p)
-      );
-      p.repV = R.f;
+    if (!R) return;
+    const r = R.r,
+      k = JSON.stringify([r.h, r.tar, r.mats, r.nota, r.pc, r.fir ? r.fir.n + r.fir.s.length : 0]);
+    if (k !== p.repK) {
+      toast('📋 ' + ayNom(p) + ' ha enviado el parte de ' + ptNom(p));
+      p.repK = k;
       ch = true;
     }
   });
-  if (ch) save();
+  if (ch) {
+    save();
+    if (['partes', 'equipo', 'herr', 'pend'].includes(tab)) render();
+  }
 }
 const firSvg = s =>
   `<svg viewBox="0 0 600 240" style="width:100%;max-width:360px;background:#fff;border-radius:8px;display:block" role="img" aria-label="Firma"><g fill="none" stroke="#111" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${s.map(a => `<polyline points="${a.map(q => q.join(',')).join(' ')}"/>`).join('')}</g></svg>`;
@@ -181,7 +235,8 @@ function ptRepCard(p) {
   const R = ptRep(p);
   if (!R || !R.r) return '';
   const r = R.r,
-    quien = (p.ay && ayF(p.ay) && ayF(p.ay).nom) || (p.env && p.env.a) || 'el ayudante',
+    quien = ayNom(p),
+    llev = (S.herr || []).filter(h => h.lleva && h.lleva.p == p.id),
     ay0 = p.ay || (p.env && p.env.id) || '';
   return `<div class="card" id="pt-rep" style="margin-top:10px;box-shadow:inset 4px 0 0 #38bdf8"><b style="font-size:17px">📋 Parte de ${esc(quien)}</b><p class="m" style="margin:2px 0 8px">Enviado el ${esc(fDH(R.f))}. Revísalo: al aceptarlo, las horas van al diario, el material se descuenta del almacén y la orden se cierra.</p>
  ${p.tareas.length ? p.tareas.map((x, i) => `<div class="ln"><span>${r.tar[i] ? '✅' : '⬜'} ${esc(x.t)}</span></div>`).join('') : ''}
@@ -190,7 +245,9 @@ function ptRepCard(p) {
    .join('')}<option value=""${ay0 ? '' : ' selected'}>Mías</option></select></div>
  <label>Material gastado</label>${r.mats.map((m, i) => `<div class="ln" style="align-items:center;gap:8px"><span style="flex:1">${esc(m.nom)}<br><span class="m">${m.mid && stk(m.mid) ? 'se descuenta del almacén' : '⚠️ no está en el almacén: va a la obra sin coste'}</span></span><input type="number" inputmode="decimal" step="any" min="0" data-rm="${i}" value="${m.cant}" style="width:80px" aria-label="Cantidad de ${esc(m.nom)}"><span class="m">${esc(m.u)}</span></div>`).join('') || '<p class="m">No ha apuntado material.</p>'}
  ${r.nota ? `<label>Nota</label><p style="margin:0;white-space:pre-wrap">${esc(r.nota)}</p>` : ''}
- ${r.fir ? `<label>✍️ Firmado por el cliente: ${esc(r.fir.n)}</label>${firSvg(r.fir.s)}<p class="m" style="margin:4px 0 0">Al aceptar se guarda el parte de conformidad firmado en la obra.</p>` : ''}
+ ${r.pc ? `<label>📄 Parte para el cliente: ${esc(r.pc.cli)}</label><p style="margin:0;white-space:pre-wrap">${esc(r.pc.trab)}</p><p class="m" style="margin:4px 0 0">${r.pc.fin === 'pend' ? '⏳ Queda pendiente: ' + esc(r.pc.pend || '—') : '✅ Trabajo terminado'}${r.pc.obs ? '<br>Observaciones: ' + esc(r.pc.obs) : ''}</p>` : ''}
+ ${r.fir ? `<label>✍️ Firmado por el cliente: ${esc(r.fir.n)}</label>${firSvg(r.fir.s)}<p class="m" style="margin:4px 0 0">Al aceptar se guarda el parte de conformidad firmado en la obra.</p>` : r.pc ? '<p class="m" style="margin:6px 0 0">✍️ El cliente no lo ha firmado: al aceptar se guarda en «Partes para cliente» como pendiente y se lo puedes mandar para que lo firme.</p>' : ''}
+ ${llev.length ? `<label style="display:flex;gap:10px;align-items:center;color:inherit;font-size:15px"><input type="checkbox" id="rp-dv" style="width:22px;height:22px;flex:none"> <span>🔧 Ha devuelto las herramientas (${llev.map(h => esc(h.nom)).join(', ')}): vuelven a donde estaban</span></label>` : ''}
  <div class="acts"><button class="btn ok" onclick="ptRepOk(${p.id})">✅ Aceptar parte</button></div></div>`;
 }
 function ptRepOk(pid) {
@@ -237,6 +294,8 @@ function ptRepOk(pid) {
     }
   });
   if (r.nota) p.nota = (p.nota ? p.nota + '\n' : '') + 'Parte: ' + r.nota;
+  if (c.querySelector('#rp-dv') && c.querySelector('#rp-dv').checked)
+    p.herr.forEach(x => herrLleva(p, x, false));
   p.estado = 'hecho';
   p.cierre = { f: lhoy(), h, ay, rep: 1 };
   (S.age || []).forEach(e => {
@@ -244,14 +303,19 @@ function ptRepOk(pid) {
   });
   /* firma del cliente: parte de conformidad firmado, rellenado con lo de ese día */
   let pc = null;
-  if (r.fir) {
+  if (r.fir || r.pc) {
     const A = pclAuto(o.id, p.f),
-      nh = p.tareas.filter((x, i) => !r.tar[i]).map(x => x.t);
+      nh = r.pc
+        ? r.pc.fin === 'pend'
+          ? [r.pc.pend]
+          : []
+        : p.tareas.filter((x, i) => !r.tar[i]).map(x => x.t),
+      fe = dstr(new Date(R.f || Date.now()));
     pc = {
       id: uid(),
       num: pclNum(),
       obra: o.id,
-      cliente: o.nombre,
+      cliente: (r.pc && r.pc.cli) || o.nombre,
       dirT: o.dir || '',
       tipo: o.aver ? 'Avería' : o.rep ? 'Reparación' : 'Instalación',
       desc: o.desc || '',
@@ -259,13 +323,14 @@ function ptRepOk(pid) {
       hi: '',
       hf: '',
       trab:
+        (r.pc && r.pc.trab) ||
         A.trab ||
         p.tareas
           .filter((x, i) => r.tar[i])
           .map(x => x.t)
           .join('\n'),
       mats: A.mats || '',
-      obs: r.nota,
+      obs: r.pc ? r.pc.obs : r.nota,
       f: p.f,
       tel: o.tel || '',
       dsp: A.dsp || '',
@@ -273,9 +338,9 @@ function ptRepOk(pid) {
       pend: nh.join('\n'),
       fotos: [],
       auto: A.auto,
-      estado: 'conforme',
-      fc: dstr(new Date(R.f || Date.now())),
-      firma: { n: r.fir.n || o.nombre, f: dstr(new Date(R.f || Date.now())), s: r.fir.s, w: 600, h: 240 }
+      estado: r.fir ? 'conforme' : 'pendiente',
+      fc: r.fir ? fe : '',
+      firma: r.fir ? { n: r.fir.n || o.nombre, f: fe, s: r.fir.s, w: 600, h: 240, ay: ayNom(p) } : null
     };
     S.pcl = S.pcl || [];
     S.pcl.push(pc);
@@ -291,6 +356,59 @@ function ptRepOk(pid) {
     'Parte aceptado' +
       (h ? ' · ' + hTxt(h) : '') +
       (r.mats.length ? ' · material descontado' : '') +
-      (pc ? ' · parte firmado guardado' : '')
+      (pc ? (pc.firma ? ' · parte firmado guardado' : ' · parte para el cliente guardado (sin firmar)') : '')
   );
+}
+/* ---------- pantalla «Ayudantes»: cada uno con sus órdenes, partes por revisar, horas, cuenta y herramientas ---------- */
+const ayRev = id => (S.partes || []).filter(p => p.ay == id && ptRep(p));
+const ayPend = id => (S.partes || []).filter(p => p.ay == id && p.estado !== 'hecho');
+function ayHoras(id) {
+  const td = lhoy(),
+    d = new Date(td + 'T12:00'),
+    lun = addD(td, -((d.getDay() + 6) % 7)),
+    mes = td.slice(0, 7),
+    H = S.horas.filter(h => h.ay == id),
+    sum = L => r2(L.reduce((a, h) => a + h.h, 0));
+  return {
+    sem: sum(H.filter(h => h.f >= lun && h.f <= td)),
+    mes: sum(H.filter(h => (h.f || '').startsWith(mes)))
+  };
+}
+const ptIr = pid => {
+  ptOpen = pid;
+  tab = 'partes';
+  render();
+  scrollTo(0, 0);
+};
+function rEquipo() {
+  const A = AY(),
+    rev = A.reduce((a, x) => a + ayRev(x.id).length, 0);
+  const ordLn = p => {
+    const o = obra(p.obra),
+      R = ptRep(p),
+      c = ptCarga(p);
+    return `<button type="button" class="ln" onclick="ptIr(${p.id})" style="width:100%;background:none;border:0;border-bottom:1px solid var(--b);color:inherit;font:inherit;text-align:left;cursor:pointer;align-items:center"><span>${R ? '📋 ' : ''}<b>${esc(ptNom(p))}</b><br><span class="m">${esc(ptDiaTxt(p.f))}${ptHor(p) ? ' · ' + esc(ptHor(p)) : ''}${o && o.dir ? ' · ' + esc(o.dir) : ''}${c.n ? ` · 🚚 ${c.ok}/${c.n}` : ''}</span></span><span>${R ? '<span class="tag" style="color:#38bdf8">Revisar</span>' : p.f < lhoy() ? '<span class="tag" style="color:#fbbf24">Atrasada</span>' : '›'}</span></button>`;
+  };
+  const card = a => {
+    const R = ayRev(a.id),
+      P = ayPend(a.id).filter(p => !ptRep(p)),
+      H = ayHoras(a.id),
+      X = a.lnk && PUB[a.lnk],
+      debe = ayDebe(a.id),
+      herr = (S.herr || []).filter(h => h.lleva && h.lleva.ay == a.id && h.ub === 'Obra');
+    return `<div class="card"><div class="row"><b style="font-size:18px">👷 ${esc(a.nom)}</b>${a.tel ? `<a class="btn" href="tel:${esc(a.tel.replace(/\s/g, ''))}" aria-label="Llamar a ${esc(a.nom)}">📞</a>` : ''}</div>
+ <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0">
+  <div style="background:var(--bg);border-radius:10px;padding:8px;text-align:center"><div class="m" style="font-size:12px">Esta semana</div><b>${hTxt(H.sem)}</b></div>
+  <div style="background:var(--bg);border-radius:10px;padding:8px;text-align:center"><div class="m" style="font-size:12px">Este mes</div><b>${hTxt(H.mes)}</b></div>
+  <div style="background:var(--bg);border-radius:10px;padding:8px;text-align:center"><div class="m" style="font-size:12px">${debe > 0 ? 'Le debes' : 'Cuenta'}</div><b style="color:${debe > 0 ? '#fbbf24' : '#34d399'}">${debe > 0 ? f(debe) : 'Al día'}</b></div>
+ </div>
+ ${R.length ? `<div style="margin-top:6px"><b style="color:#38bdf8">📋 Partes por revisar · ${R.length}</b>${R.map(ordLn).join('')}</div>` : ''}
+ <div style="margin-top:8px"><b>📄 Órdenes pendientes · ${P.length}</b>${P.map(ordLn).join('') || '<p class="m" style="margin:4px 0">No tiene órdenes pendientes. Asígnale una desde la orden, en «Quién la hace».</p>'}</div>
+ ${herr.length ? `<div style="margin-top:8px"><b>🔧 Herramientas que se ha llevado · ${herr.length}</b>${herr.map(h => `<div style="padding:8px 0;border-bottom:1px solid var(--b)"><span>${esc(h.nom)}<br><span class="m">📍 ${esc(obra(h.ob) ? onom(obra(h.ob)) : '(obra borrada)')} · desde el ${esc(fD(h.lleva.f))}</span></span></div>`).join('')}</div>` : ''}
+ <p class="m" style="margin:10px 0 0">📲 ${X ? 'Su página: ' + (X.vistas ? 'abierta ' + X.vistas + (X.vistas == 1 ? ' vez' : ' veces') + (X.ultVista ? ', la última el ' + fDH(tsMs(X.ultVista)) : '') : 'aún no la ha abierto') : 'Aún no tiene su página'}</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn p" onclick="ayEnlace(${a.id})">📲 ${X ? 'Su página' : 'Crear su página'}</button><button class="btn" onclick="fAyCuenta(${a.id})">💶 Cuenta</button><button class="btn" onclick="fAyud(${a.id},render)" aria-label="Editar ${esc(a.nom)}">✏️ Editar</button></div></div>`;
+  };
+  return `<div class="row"><h3>👷 Ayudantes</h3><button class="btn p" onclick="fAyud(null,render)">+ Ayudante</button></div>
+ <p class="m">${rev ? `<b style="color:#38bdf8">📋 ${rev} parte${rev == 1 ? '' : 's'} por revisar.</b> ` : ''}Cada ayudante ve en su página solo las órdenes que le asignas y te envía su parte con las horas y el material.</p>
+ ${A.map(card).join('') || '<div class="card"><p class="m" style="margin:0">Aún no tienes ayudantes. Añade uno con «+ Ayudante»: le pones lo que le pagas por hora y lo que cobras por él, y luego le creas su página para mandarle las órdenes.</p></div>'}`;
 }

@@ -92,7 +92,7 @@ test('5. el ayudante abre el enlace y ve la orden, con su parte para rellenar', 
   const t = await pg.innerText('#v');
   assert.match(t, /ORDEN DE TRABAJO · Prueba SL\nMarta Prueba\nCocina/);
   assert.match(t, /09:00 – 14:00/); assert.match(t, /📍 C\/ Inventada 7/);
-  assert.match(t, /Tareas · 1\/1 hechas\s+✅ Cablear cocina/); assert.match(t, /Taladro percutor/); assert.match(t, /Cable 2,5\s+50 m/);
+  assert.match(t, /Tareas · 1\/1 hechas\s+✅ Cablear cocina/); assert.match(t, /Taladro percutor/); assert.match(t, /Cable 2,5 · 50 m/);
   assert.match(t, /Notas\s+Llave en el bar de abajo/); assert.match(t, /📅 [A-ZÁÉÍÓÚ][a-záéíóú]+, \d+ de [a-z]+/); assert.match(t, /Escribir a Prueba SL/);
   assert.equal(await pg.getAttribute('a:has-text("Cómo llegar")', 'href'), 'https://www.google.com/maps/dir/?api=1&destination=C%2F%20Inventada%207');
   assert.equal(await pg.locator('#fp #ph').count(), 1, 'tiene el parte para rellenar');

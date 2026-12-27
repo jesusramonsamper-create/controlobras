@@ -1120,7 +1120,7 @@ function rDiario() {
      .join('') || '<p class="m">Aún no hay nada apuntado en este periodo.</p>'
  }
  ${per === 'all' && ws.length > diaSem ? `<button class="btn" style="width:100%" onclick="diaSem+=8;render()">Ver más semanas</button>` : ''}
- <div class="card"><div class="row"><b>👷 Ayudantes</b><button class="btn" onclick="fAyud(null,render)">+ Ayudante</button></div>${
+ <div class="card"><div class="row"><b>👷 Ayudantes</b><span><button class="btn" onclick="go('equipo')">Ver todo</button><button class="btn" onclick="fAyud(null,render)">+ Ayudante</button></span></div>${
    AY()
      .map(
        a =>

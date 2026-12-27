@@ -2,7 +2,11 @@
 const ubT = h =>
   h.ub === 'Obra'
     ? 'En obra: ' +
-      (obra(h.ob) ? obra(h.ob).nombre + (obra(h.ob).desc ? ' · ' + obra(h.ob).desc : '') : '(obra borrada)')
+      (obra(h.ob) ? obra(h.ob).nombre + (obra(h.ob).desc ? ' · ' + obra(h.ob).desc : '') : '(obra borrada)') +
+      (h.lleva
+        ? (h.lleva.q === 'Yo' ? ' · 🚚 te la llevaste el ' : ' · 🚚 se la llevó ' + h.lleva.q + ' el ') +
+          fD(h.lleva.f)
+        : '')
     : h.ub || 'Sin ubicación';
 const ubF = h => [
   { k: 'ub', l: '¿Dónde está?', o: ['Taller', 'Furgoneta', 'Obra'], v: h.ub || 'Taller' },
@@ -18,7 +22,7 @@ const ubV = d => {
     toast('Elige en qué obra está', 1);
     return null;
   }
-  return { ub: d.ub, ob: d.ub === 'Obra' ? +d.ob : '' };
+  return { ub: d.ub, ob: d.ub === 'Obra' ? +d.ob : '', lleva: undefined, ant: undefined };
 };
 function fHerr(id) {
   const h = (S.herr || []).find(x => x.id == id) || {};

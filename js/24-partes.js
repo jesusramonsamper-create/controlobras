@@ -288,8 +288,10 @@ function crearParte(oid) {
 }
 const ptArr = (p, k) => (k === 't' ? p.tareas : k === 'm' ? p.mats : p.herr);
 const ptTog = (pid, k, id) => {
-  const x = ptArr(ptF(pid), k).find(z => z.id == id);
+  const p = ptF(pid),
+    x = ptArr(p, k).find(z => z.id == id);
   x.ok = !x.ok;
+  if (k === 'h' && typeof herrLleva === 'function') herrLleva(p, x, x.ok);
   save();
   render();
 };

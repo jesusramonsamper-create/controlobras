@@ -183,7 +183,10 @@
     try {
       const r = JSON.parse(x || 'null');
       if (!r) return null;
+      const L = v => A_(v, 300).map(z => T_(z, 120)),
+        pc = r.pc && typeof r.pc === 'object' ? r.pc : null;
       return {
+        env: r.env === 0 ? 0 : 1,
         h: num(r.h),
         tar: A_(r.tar).map(v => (v ? 1 : 0)),
         mats: A_(r.mats, 100).map(m => [
@@ -193,12 +196,31 @@
           T_(m && m[3], 12)
         ]),
         nota: T_(r.nota, 1500),
+        carga: { h: L(r.carga && r.carga.h), m: L(r.carga && r.carga.m) },
+        pc: pc
+          ? {
+              cli: T_(pc.cli, 120),
+              trab: T_(pc.trab, 3000),
+              fin: pc.fin === 'pend' ? 'pend' : 'ok',
+              pend: T_(pc.pend, 1500),
+              obs: T_(pc.obs, 1500)
+            }
+          : null,
         fir: r.fir && Array.isArray(r.fir.s) ? { n: T_(r.fir.n, 80), s: r.fir.s } : null
       };
     } catch (_) {
       return null;
     }
   }
+  const sinTilde = s =>
+    String(s || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[.,]/g, ' ');
+  /* lo que el ayudante marca como cargado (herramientas y material), por nombre */
+  let CARGA = { h: new Set(), m: new Set() },
+    cargaT = null;
   /* página del ayudante: sus órdenes por días */
   async function cargaAy() {
     let a;
@@ -224,7 +246,9 @@
       O.map(o =>
         leer(DB + '/pub/' + o.t)
           .then(d =>
-            d && !d.anulado ? { rep: !!d.rep, ok: !!d.repOk, hecho: /"hecho":1/.test(d.d || '') } : null
+            d && !d.anulado
+              ? { rep: !!(parseRep(d.rep) || {}).env, ok: !!d.repOk, hecho: /"hecho":1/.test(d.d || '') }
+              : null
           )
           .catch(() => ({}))
       )
@@ -309,7 +333,8 @@
       wa = etel ? 'https://wa.me/' + (etel.length === 9 ? '34' : '') + etel : '',
       vivo = !d.anulado && Date.now() < d.vence,
       rep = parseRep(d.rep),
-      li = (L, fm) => L.map(x => `<div class="ln" style="align-items:center">${fm(x)}</div>`).join(''),
+      sent = !!(rep && rep.env),
+      abierta = vivo && !d.repOk,
       n = t.tar.length,
       h = t.tar.filter(x => x[1]).length,
       volver = aTok
@@ -320,7 +345,8 @@
       V.innerHTML = volver + msg('Este enlace ya no está disponible. Pregunta a ' + esc(emp) + '.', 'ko');
       return;
     }
-    const enviado = rep
+    if (!otEd) CARGA = { h: new Set(rep ? rep.carga.h : []), m: new Set(rep ? rep.carga.m : []) };
+    const enviado = sent
       ? msg(
           d.repOk
             ? '✅ Tu parte está aceptado. ¡Gracias!'
@@ -334,26 +360,72 @@
           d.repOk ? 'ok' : 'in'
         )
       : '';
-    V.innerHTML = `${volver}${t.hecho && !rep ? msg('✅ Esta orden ya está terminada.', 'ok') : ''}${enviado}<div class="card"><div class="m">ORDEN DE TRABAJO${emp ? ' · ' + esc(emp) : ''}</div><b style="font-size:20px">${esc(t.obra)}</b>${t.desc ? `<div>${esc(t.desc)}</div>` : ''}
+    /* herramientas y material con casilla para marcar lo que se lleva */
+    const lista = (k, L, fm) =>
+        L.map(
+          (x, i) =>
+            `<label class="ln" style="align-items:center;cursor:pointer;margin:0"><span style="display:flex;gap:12px;align-items:center;font-weight:400">${abierta ? `<input type="checkbox" data-c="${k}" data-i="${i}" ${CARGA[k].has(k === 'h' ? x : x[0]) ? 'checked' : ''} style="width:24px;height:24px;flex:0 0 auto">` : CARGA[k].has(k === 'h' ? x : x[0]) ? '✅' : ''}<span>${fm(x)}</span></span></label>`
+        ).join(''),
+      cuenta = (k, L) => {
+        const c = L.filter(x => CARGA[k].has(k === 'h' ? x : x[0])).length;
+        return L.length
+          ? `<span class="m" id="cn-${k}"> · ${c}/${L.length} cargado${c === L.length ? ' ✅' : ''}</span>`
+          : '';
+      };
+    V.innerHTML = `${volver}${t.hecho && !sent ? msg('✅ Esta orden ya está terminada.', 'ok') : ''}${enviado}<div class="card"><div class="m">ORDEN DE TRABAJO${emp ? ' · ' + esc(emp) : ''}</div><b style="font-size:20px">${esc(t.obra)}</b>${t.desc ? `<div>${esc(t.desc)}</div>` : ''}
  <p style="margin:10px 0 0;font-size:17px">📅 <b>${esc(diaL(t.f))}</b>${t.hor ? '<br>🕘 ' + esc(t.hor) : ''}</p>
  ${t.dir ? `<p style="margin:8px 0 0">📍 ${esc(t.dir)}</p>` : ''}${t.quien ? `<p class="m" style="margin:6px 0 0">👷 ${esc(t.quien)}</p>` : ''}
  <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">${t.dir ? `<a class="btn p" style="flex:1;text-decoration:none;text-align:center" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(t.dir)}">🗺️ Cómo llegar</a>` : ''}${t.tel ? `<a class="btn" style="flex:1;text-decoration:none;text-align:center" href="tel:${esc(t.tel.replace(/ /g, ''))}">📞 Llamar al cliente</a>` : ''}</div></div>
  ${t.nota ? `<div class="card"><b>📝 Notas</b><p style="margin:6px 0 0;white-space:pre-wrap">${esc(t.nota)}</p></div>` : ''}
- <div class="card"><b>📝 Tareas</b>${n ? `<span class="m"> · ${h}/${n} hechas</span>` : ''}${li(t.tar, x => `<span style="${x[1] ? 'text-decoration:line-through;color:var(--m)' : ''}">${x[1] ? '✅' : '⬜'} ${esc(x[0])}</span>`) || '<p class="m">Sin tareas</p>'}</div>
- <div class="card"><b>🔧 Herramientas a llevar</b>${li(t.herr, x => `<span>${esc(x)}</span>`) || '<p class="m">Ninguna</p>'}</div>
- <div class="card"><b>📦 Material a llevar</b>${li(t.mats, m => `<span>${esc(m[0])}</span><b>${esc(String(m[1]).replace('.', ','))}${m[2] ? ' ' + esc(m[2]) : ''}</b>`) || '<p class="m">Ninguno</p>'}</div>
+ <div class="card"><b>📝 Tareas</b>${n ? `<span class="m"> · ${h}/${n} hechas</span>` : ''}${t.tar.map(x => `<div class="ln"><span style="${x[1] ? 'text-decoration:line-through;color:var(--m)' : ''}">${x[1] ? '✅' : '⬜'} ${esc(x[0])}</span></div>`).join('') || '<p class="m">Sin tareas</p>'}</div>
+ <div class="card"><b>🔧 Herramientas a llevar</b>${cuenta('h', t.herr)}${abierta && t.herr.length ? '<p class="m" style="margin:2px 0 0">Márcalas al cargarlas en la furgoneta.</p>' : ''}${lista('h', t.herr, x => esc(x)) || '<p class="m">Ninguna</p>'}</div>
+ <div class="card"><b>📦 Material a llevar</b>${cuenta('m', t.mats)}${abierta && t.mats.length ? '<p class="m" style="margin:2px 0 0">Márcalo al cargarlo.</p>' : ''}${lista('m', t.mats, m => `${esc(m[0])} · <b>${esc(String(m[1]).replace('.', ','))}${m[2] ? ' ' + esc(m[2]) : ''}</b>`) || '<p class="m">Ninguno</p>'}</div>
  <div id="parte"></div>
  ${wa ? `<p style="text-align:center;margin-top:14px"><a class="btn ok" href="${esc(wa)}" target="_blank" rel="noopener" style="text-decoration:none">💬 Escribir a ${esc(emp)}</a></p>` : ''}<p class="nota">Esta orden se actualiza sola si hay cambios.</p>`;
+    /* cada casilla se guarda sola: le llega al dueño, que ve qué se ha llevado y dónde están sus herramientas */
+    V.querySelectorAll('[data-c]').forEach(c => {
+      c.onchange = () => {
+        const k = c.dataset.c,
+          L = k === 'h' ? t.herr : t.mats,
+          x = L[+c.dataset.i],
+          nm = k === 'h' ? x : x[0];
+        c.checked ? CARGA[k].add(nm) : CARGA[k].delete(nm);
+        const cn = document.getElementById('cn-' + k);
+        if (cn) cn.outerHTML = cuenta(k, L);
+        clearTimeout(cargaT);
+        cargaT = setTimeout(() => {
+          const base = parseRep(d.rep),
+            r =
+              base && base.env
+                ? {
+                    v: 2,
+                    env: 1,
+                    h: base.h,
+                    tar: base.tar,
+                    mats: base.mats,
+                    nota: base.nota,
+                    pc: base.pc,
+                    fir: base.fir
+                  }
+                : { v: 2, env: 0 };
+          r.carga = { h: [...CARGA.h], m: [...CARGA.m] };
+          const js = JSON.stringify(r);
+          commit({ rep: { stringValue: js } }, ['rep'], [ahora('fRep')])
+            .then(() => (d.rep = js))
+            .catch(() => {});
+        }, 700);
+      };
+    });
     if (!d.repOk) {
-      if (rep && !otEd) {
+      if (sent && !otEd) {
         const P = document.getElementById('parte');
-        P.innerHTML = `<div class="card"><b>📋 Tu parte</b><p style="margin:6px 0 0">⏱️ ${esc(String(rep.h).replace('.', ','))} h${rep.mats.length ? ' · 📦 ' + rep.mats.length + ' material(es)' : ''}${rep.fir ? ' · ✍️ firmado por ' + esc(rep.fir.n) : ''}</p><button class="btn big" id="bed" type="button">✏️ Cambiar el parte</button></div>`;
+        P.innerHTML = `<div class="card"><b>📋 Tu parte</b><p style="margin:6px 0 0">⏱️ ${esc(String(rep.h).replace('.', ','))} h${rep.mats.length ? ' · 📦 ' + rep.mats.length + ' material(es)' : ''}${rep.pc ? ' · 📄 parte para el cliente' : ''}${rep.fir ? ' · ✍️ firmado por ' + esc(rep.fir.n) : ''}</p><button class="btn big" id="bed" type="button">✏️ Cambiar el parte</button></div>`;
         document.getElementById('bed').onclick = () => {
           otEd = true;
           pintaOt(d, ay);
           document.getElementById('parte').scrollIntoView();
         };
-      } else formParte(d, t, rep, stock, emp, () => carga(true));
+      } else formParte(d, t, sent ? rep : null, stock, emp, () => carga(true));
     }
     if (!otVis) {
       otVis = true;
@@ -366,82 +438,207 @@
       if (!document.hidden && !otEd) carga(true);
     }, 60000);
   }
-  /* el parte del ayudante: tareas hechas, horas en total, material gastado, nota y firma del cliente si hace falta */
+  /* el parte del ayudante: tareas hechas, horas en total, material gastado, nota y,
+     si hace falta, el parte para el cliente con su firma (como el de la app) */
   function formParte(d, t, rep, stock, emp, listo) {
     const P = document.getElementById('parte'),
       M = rep
         ? rep.mats.map(m => ({ mid: m[0], nom: m[1], cant: m[2], u: m[3] }))
         : t.mats.map(m => ({ mid: m[3], nom: m[0], cant: m[1], u: m[2] })),
-      tar = t.tar.map((x, i) => (rep ? !!rep.tar[i] : x[1]));
-    let fir = null;
+      tar = t.tar.map((x, i) => (rep ? !!rep.tar[i] : x[1])),
+      hechas = () => t.tar.filter((x, i) => tar[i]).map(x => x[0]),
+      faltan = () => t.tar.filter((x, i) => !tar[i]).map(x => x[0]),
+      pc0 = rep && rep.pc,
+      F = {
+        h: rep && rep.h ? String(rep.h).replace('.', ',') : '',
+        nota: rep ? rep.nota : '',
+        q: '',
+        pc: !!pc0,
+        cli: (pc0 && pc0.cli) || t.obra,
+        trab: pc0 ? pc0.trab : '',
+        trabEd: !!pc0,
+        fin: pc0 ? pc0.fin : '',
+        pend: pc0 ? pc0.pend : '',
+        pendEd: !!pc0,
+        obs: pc0 ? pc0.obs : ''
+      };
+    let fir = rep && rep.fir ? { n: rep.fir.n, s: rep.fir.s } : null;
+    const auto = () => {
+      if (!F.trabEd) F.trab = hechas().join('\n');
+      if (!F.pendEd) F.pend = faltan().join('\n');
+      if (!F.fin) F.fin = faltan().length ? 'pend' : 'ok';
+    };
     /* mientras lo rellena no se recarga la página sola */
     P.oninput = P.onchange = P.onpointerdown = () => (otEd = true);
+    const inp =
+      'width:100%;padding:10px;border:1px solid var(--b);border-radius:10px;font:inherit;font-size:16px;box-sizing:border-box';
     const pinta = () => {
+      auto();
       P.innerHTML = `<div class="card" id="fp"><b style="font-size:18px">📋 Parte de trabajo</b><p class="m" style="margin:4px 0 0">Rellénalo al terminar y pulsa «Enviar parte».</p>
  ${t.tar.length ? `<label>Tareas que has hecho</label>${t.tar.map((x, i) => `<label class="ck"><input type="checkbox" data-t="${i}" ${tar[i] ? 'checked' : ''}> <span>${esc(x[0])}</span></label>`).join('')}` : ''}
- <label for="ph">Horas trabajadas en total</label><input type="text" inputmode="decimal" id="ph" placeholder="Ej: 6,5" value="${rep && rep.h ? esc(String(rep.h).replace('.', ',')) : ''}">
+ <label for="ph">Horas trabajadas en total</label><input type="text" inputmode="decimal" id="ph" placeholder="Ej: 6,5" value="${esc(F.h)}">
  <label>Material que has gastado</label><p class="m" style="margin:0 0 6px">Pon lo que has usado de verdad (0 si no lo usaste).</p>
  <div id="pml">${M.map((m, i) => `<div class="ln" style="align-items:center;gap:8px"><span style="flex:1">${esc(m.nom)}</span><input type="text" inputmode="decimal" data-m="${i}" value="${esc(String(m.cant).replace('.', ','))}" style="width:80px;padding:8px;border:1px solid var(--b);border-radius:8px;font-size:16px;text-align:center" aria-label="Cantidad de ${esc(m.nom)}"><span class="m" style="width:28px">${esc(m.u)}</span></div>`).join('') || '<p class="m">Nada todavía.</p>'}</div>
- <div style="display:flex;gap:8px;margin-top:8px"><input type="text" id="pmn" list="pst" placeholder="${stock.length ? 'Otro material (busca o escribe)' : 'Otro material'}" style="flex:1;padding:10px;border:1px solid var(--b);border-radius:10px;font-size:16px"><input type="text" inputmode="decimal" id="pmc" placeholder="Cant." style="width:70px;padding:10px;border:1px solid var(--b);border-radius:10px;font-size:16px"><button class="btn" type="button" id="pma">Añadir</button></div>
- <datalist id="pst">${stock.map(x => `<option value="${esc(x[1])}"></option>`).join('')}</datalist>
- <label for="pn">Notas (opcional)</label><textarea id="pn" rows="3" style="width:100%;padding:10px;border:1px solid var(--b);border-radius:10px;font:inherit;box-sizing:border-box">${esc(rep ? rep.nota : '')}</textarea>
- <label class="ck"><input type="checkbox" id="pfk" ${fir || (rep && rep.fir) ? 'checked' : ''}> <span>✍️ Que firme el cliente (solo si hace falta)</span></label><div id="pfw"></div>
+ <div style="position:relative;margin-top:8px"><input type="search" id="pmq" autocomplete="off" placeholder="🔍 Añadir material: escribe para buscar" value="${esc(F.q)}" style="${inp}"><div id="pmr"></div></div>
+ <label for="pn">Notas (opcional)</label><textarea id="pn" rows="3" style="${inp}">${esc(F.nota)}</textarea>
+ <label class="ck"><input type="checkbox" id="pck" ${F.pc ? 'checked' : ''}> <span>📄 Hacer parte para el cliente (para que lo firme). Solo si hace falta.</span></label><div id="pcw"></div>
  <button class="btn ok big" id="pen" type="button">📤 Enviar parte</button></div>`;
       const q = id => document.getElementById(id);
-      P.querySelectorAll('[data-t]').forEach(c => (c.onchange = () => (tar[+c.dataset.t] = c.checked)));
+      P.querySelectorAll('[data-t]').forEach(
+        c =>
+          (c.onchange = () => {
+            tar[+c.dataset.t] = c.checked;
+            if (F.pc) {
+              if (!F.trabEd && q('ct')) q('ct').value = (auto(), F.trab);
+              if (!F.pendEd && q('cp')) q('cp').value = F.pend;
+            }
+          })
+      );
       P.querySelectorAll('[data-m]').forEach(c => (c.oninput = () => (M[+c.dataset.m].cant = num(c.value))));
-      q('pma').onclick = () => {
-        const nm = q('pmn').value.trim(),
-          c = num(q('pmc').value || 1);
-        if (!nm) return;
-        const s = stock.find(x => x[1].toLowerCase() === nm.toLowerCase());
-        M.push({ mid: s ? s[0] : null, nom: s ? s[1] : nm, cant: c, u: s ? s[2] : '' });
-        guarda();
-        pinta();
-      };
-      const fw = q('pfw'),
-        pfk = q('pfk');
-      const firma = () => {
-        if (!pfk.checked) {
-          fw.innerHTML = '';
-          fir = null;
+      q('ph').oninput = e => (F.h = e.target.value);
+      q('pn').oninput = e => (F.nota = e.target.value);
+      /* buscador del material: sin tildes, por trozos de palabra y en cualquier orden */
+      const res = q('pmr'),
+        busca = () => {
+          const v = q('pmq').value,
+            w = sinTilde(v).split(/\s+/).filter(Boolean);
+          F.q = v;
+          if (!w.length) {
+            res.innerHTML = '';
+            return;
+          }
+          const L = stock
+            .map(x => [x, sinTilde(x[1])])
+            .filter(([, nn]) => w.every(p => nn.includes(p)))
+            .sort(
+              (a, b) =>
+                (b[1].startsWith(w[0]) ? 1 : 0) - (a[1].startsWith(w[0]) ? 1 : 0) || a[1].localeCompare(b[1])
+            )
+            .slice(0, 30)
+            .map(([x]) => x);
+          const ya = nm => M.some(m => m.nom.toLowerCase() === nm.toLowerCase());
+          res.innerHTML = `<div class="card" style="margin-top:6px;padding:6px 10px;max-height:320px;overflow:auto">${L.map((x, i) => `<button type="button" class="ln" data-r="${i}" style="width:100%;background:none;border:0;border-bottom:1px solid var(--b);font:inherit;color:inherit;text-align:left;padding:12px 2px;cursor:pointer;align-items:center"><span>${esc(x[1])}${x[2] ? ` <span class="m">(${esc(x[2])})</span>` : ''}</span><b style="color:#059669">${ya(x[1]) ? '✓ puesto' : '＋'}</b></button>`).join('') || `<p class="m" style="margin:8px 0">No está en el almacén.</p>`}${L.some(x => sinTilde(x[1]).trim() === sinTilde(v).trim()) ? '' : `<button type="button" class="ln" data-r="libre" style="width:100%;background:none;border:0;font:inherit;color:inherit;text-align:left;padding:12px 2px;cursor:pointer">✏️ Añadir «${esc(v.trim())}» escrito a mano</button>`}</div>`;
+          res.querySelectorAll('[data-r]').forEach(
+            b =>
+              (b.onclick = () => {
+                const x = b.dataset.r === 'libre' ? null : L[+b.dataset.r],
+                  nm = x ? x[1] : v.trim().slice(0, 120);
+                let i = M.findIndex(m => m.nom.toLowerCase() === nm.toLowerCase());
+                if (i < 0) {
+                  M.push({ mid: x ? x[0] : null, nom: nm, cant: 1, u: x ? x[2] : '' });
+                  i = M.length - 1;
+                }
+                F.q = '';
+                pinta();
+                const c = P.querySelector(`[data-m="${i}"]`);
+                if (c) {
+                  c.focus();
+                  c.select();
+                  c.scrollIntoView({ block: 'center' });
+                }
+              })
+          );
+        };
+      q('pmq').oninput = busca;
+      if (F.q) busca();
+      /* parte para el cliente */
+      const pcw = q('pcw');
+      const pcPinta = () => {
+        if (!F.pc) {
+          pcw.innerHTML = '';
           return;
         }
-        fw.innerHTML = `<label for="fn2">Nombre de quien firma</label><input type="text" id="fn2" maxlength="80" value="${esc((fir && fir.n) || (rep && rep.fir && rep.fir.n) || '')}"><canvas id="fc2" width="600" height="240"></canvas><button class="btn" id="bl2" type="button" style="margin-top:8px">🧽 Borrar firma</button>`;
-        fir = fir || { n: '', s: rep && rep.fir ? rep.fir.s : [] };
-        pad(q('fc2'), q('bl2'), fir);
-        q('fn2').oninput = e => (fir.n = e.target.value);
+        pcw.innerHTML = `<div style="border-left:4px solid #38bdf8;padding-left:12px;margin-top:6px"><label for="cc">Cliente</label><input type="text" id="cc" maxlength="120" value="${esc(F.cli)}">
+ <label for="ct">Trabajo realizado</label><textarea id="ct" rows="4" style="${inp}">${esc(F.trab)}</textarea>
+ <label for="ce">¿Cómo queda?</label><select id="ce" style="${inp}"><option value="ok"${F.fin === 'ok' ? ' selected' : ''}>✅ Trabajo terminado</option><option value="pend"${F.fin === 'pend' ? ' selected' : ''}>⏳ Queda trabajo pendiente</option></select>
+ <div id="cpw" style="${F.fin === 'pend' ? '' : 'display:none'}"><label for="cp">Qué queda pendiente</label><textarea id="cp" rows="2" style="${inp}">${esc(F.pend)}</textarea></div>
+ <label for="co">Observaciones para el cliente (opcional)</label><textarea id="co" rows="2" style="${inp}">${esc(F.obs)}</textarea>
+ <p style="margin:10px 0 0">${fir ? `✍️ <b>Firmado por ${esc(fir.n)}</b>` : '✍️ <b>Sin firmar todavía</b>'}</p>
+ <button class="btn p big" id="cvf" type="button" style="margin-top:8px">👀 ${fir ? 'Volver a enseñarlo y firmar' : 'Enseñar el parte al cliente y que firme'}</button>
+ <p class="m" style="margin:6px 0 0">Si el cliente no puede firmar ahora, envía el parte igual: se le podrá mandar después para que lo firme.</p></div>`;
+        q('cc').oninput = e => (F.cli = e.target.value);
+        q('ct').oninput = e => ((F.trab = e.target.value), (F.trabEd = true));
+        q('cp').oninput = e => ((F.pend = e.target.value), (F.pendEd = true));
+        q('co').oninput = e => (F.obs = e.target.value);
+        q('ce').onchange = e => {
+          F.fin = e.target.value;
+          q('cpw').style.display = F.fin === 'pend' ? '' : 'none';
+        };
+        q('cvf').onclick = () => {
+          if (!(num(F.h) > 0)) return er('Pon primero las horas trabajadas');
+          if (!F.trab.trim()) return er('Pon el trabajo realizado');
+          verCliente();
+        };
       };
-      pfk.onchange = firma;
-      firma();
-      const guarda = () => {
-        rep = rep || {};
-        rep.h = num(q('ph').value);
-        rep.nota = q('pn').value;
+      q('pck').onchange = e => {
+        F.pc = e.target.checked;
+        pcPinta();
+      };
+      pcPinta();
+      /* el cliente ve el parte en el móvil del ayudante y firma con el dedo */
+      const verCliente = () => {
+        const ov = document.createElement('div'),
+          mats = M.filter(m => m.cant > 0);
+        ov.style.cssText =
+          'position:fixed;inset:0;background:var(--bg,#eef2f7);overflow:auto;z-index:50;padding:12px';
+        ov.innerHTML = `<div class="vw" style="padding:0"><div class="card" style="margin-top:0"><div class="m">${esc(emp)}</div><b style="font-size:20px">PARTE DE TRABAJO</b>
+ <p style="margin:8px 0 0"><b>Cliente:</b> ${esc(F.cli)}${t.dir ? `<br><b>Dirección:</b> ${esc(t.dir)}` : ''}<br><b>Fecha:</b> ${esc(diaL(t.f))}<br><b>Horas:</b> ${esc(String(num(F.h)).replace('.', ','))} h</p>
+ <label>Trabajo realizado</label><p style="margin:0;white-space:pre-wrap">${esc(F.trab)}</p>
+ ${mats.length ? `<label>Material utilizado</label>${mats.map(m => `<div class="ln"><span>${esc(m.nom)}</span><b>${esc(String(m.cant).replace('.', ','))}${m.u ? ' ' + esc(m.u) : ''}</b></div>`).join('')}` : ''}
+ <p style="margin:10px 0 0">${F.fin === 'pend' ? `⏳ <b>Queda pendiente:</b> ${esc(F.pend) || '—'}` : '✅ <b>Trabajo terminado</b>'}</p>
+ ${F.obs.trim() ? `<label>Observaciones</label><p style="margin:0;white-space:pre-wrap">${esc(F.obs)}</p>` : ''}
+ <p class="m" style="margin:12px 0 0">Con su firma confirma que el trabajo indicado está realizado. Este parte no es una factura.</p>
+ <label for="fn2">Nombre de quien firma</label><input type="text" id="fn2" maxlength="80" value="${esc((fir && fir.n) || F.cli)}">
+ <canvas id="fc2" width="600" height="240"></canvas>
+ <div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="bl2" type="button">🧽 Borrar firma</button><span style="flex:1"></span><button class="btn" id="fx" type="button">Cancelar</button></div>
+ <button class="btn ok big" id="fok" type="button">✍️ Firmar</button><div id="fer"></div></div></div>`;
+        document.body.appendChild(ov);
+        window.scrollTo(0, 0);
+        const F2 = { s: [] };
+        pad(ov.querySelector('#fc2'), ov.querySelector('#bl2'), F2);
+        ov.querySelector('#fx').onclick = () => ov.remove();
+        ov.querySelector('#fok').onclick = () => {
+          const nm = ov.querySelector('#fn2').value.trim();
+          const no = m => (ov.querySelector('#fer').innerHTML = msg(m, 'ko'));
+          if (nm.length < 2) return no('Escriba su nombre');
+          if (!F2.s.length) return no('Falta la firma');
+          fir = { n: nm.slice(0, 80), s: F2.s };
+          ov.remove();
+          pinta();
+          document.getElementById('pen').scrollIntoView({ block: 'center' });
+        };
       };
       const er = m => {
         const x = document.createElement('div');
         x.innerHTML = msg(m, 'ko');
         q('pen').after(x.firstChild);
         setTimeout(() => {
-          const y = q('pen').nextSibling;
+          const y = q('pen') && q('pen').nextSibling;
           if (y && y.classList && y.classList.contains('st')) y.remove();
         }, 5000);
       };
       q('pen').onclick = async () => {
         const hh = num(q('ph').value);
         if (!(hh > 0)) return er('Pon las horas trabajadas');
-        if (pfk.checked) {
-          if (!fir || String(fir.n).trim().length < 2) return er('Pon el nombre de quien firma');
-          if (!fir.s.length) return er('Falta la firma del cliente');
-        }
+        if (F.pc && !F.trab.trim()) return er('Pon el trabajo realizado del parte para el cliente');
         const r = {
-          v: 1,
+          v: 2,
+          env: 1,
           h: hh,
           tar: tar.map(x => (x ? 1 : 0)),
           mats: M.filter(m => m.cant > 0).map(m => [m.mid, m.nom, m.cant, m.u]),
-          nota: q('pn').value.trim().slice(0, 1500),
-          fir: pfk.checked ? { n: fir.n.trim().slice(0, 80), s: fir.s } : null
+          nota: F.nota.trim().slice(0, 1500),
+          carga: { h: [...CARGA.h], m: [...CARGA.m] },
+          pc: F.pc
+            ? {
+                cli: F.cli.trim().slice(0, 120),
+                trab: F.trab.trim().slice(0, 3000),
+                fin: F.fin === 'pend' ? 'pend' : 'ok',
+                pend: F.fin === 'pend' ? F.pend.trim().slice(0, 1500) : '',
+                obs: F.obs.trim().slice(0, 1500)
+              }
+            : null,
+          fir: F.pc && fir ? { n: fir.n, s: fir.s } : null
         };
         const b = q('pen');
         b.disabled = true;

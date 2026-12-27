@@ -43,6 +43,7 @@ function render() {
         partes: rPartes,
         pcl: rPcl,
         diario: rDiario,
+        equipo: rEquipo,
         emc: rEmc,
         fijos: rFijos,
         calc: rCalc,

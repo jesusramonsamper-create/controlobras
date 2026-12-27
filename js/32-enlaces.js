@@ -74,7 +74,7 @@ function enlEscucha() {
         enlProcesa();
         if (typeof ptVisSync === 'function') ptVisSync();
         if (
-          ['home', 'segp', 'pres', 'rpres', 'pcl', 'partes'].includes(tab) &&
+          ['home', 'segp', 'pres', 'rpres', 'pcl', 'partes', 'equipo', 'herr'].includes(tab) &&
           !document.querySelector('.ov')
         )
           render();
