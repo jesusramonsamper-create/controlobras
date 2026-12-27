@@ -101,12 +101,15 @@ function cntH(k) {
         r =
           typeof ayRev === 'function'
             ? A.reduce((a, x) => a + ayRev(x.id).length + ayPcs(x.id).length, 0)
-            : 0;
+            : 0,
+        pd = typeof ayPerdNuevos === 'function' ? A.reduce((a, x) => a + ayPerdNuevos(x.id).length, 0) : 0;
       return r
         ? '📋 ' + r + ' parte' + (r == 1 ? '' : 's') + ' por revisar'
-        : A.length
-          ? 'Ayudantes: ' + A.length
-          : 'Añade a quien te ayuda';
+        : pd
+          ? '⏱️ ' + pd + ' día' + (pd == 1 ? '' : 's') + ' con tiempo sin parte'
+          : A.length
+            ? 'Ayudantes: ' + A.length
+            : 'Añade a quien te ayuda';
     })(),
     diario: (() => {
       const h = r2(S.horas.filter(x => x.f === lhoy()).reduce((a, x) => a + x.h, 0));

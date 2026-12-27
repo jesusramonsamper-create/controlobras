@@ -760,7 +760,26 @@ const diaNoHoy = () => {
 };
 // Cuenta del ayudante: lo que ha ganado con sus horas menos lo que ya le has pagado
 const AYP = () => S.aypag || (S.aypag = []);
-const ayDev = id => r2(S.horas.filter(h => h.ay == id).reduce((a, h) => a + h.h * (h.ch || 0), 0)),
+/* horas que le cuentan cada día: su jornada si la apuntó en su página; si no, las de los partes/diario */
+function ayPagoDias(id) {
+  const a = ayF(id) || {},
+    J = a.jor || {},
+    D = {};
+  S.horas
+    .filter(h => h.ay == id)
+    .forEach(h => {
+      const x = (D[h.f] = D[h.f] || { f: h.f, h: 0, e: 0, ch: h.ch });
+      x.h += h.h;
+      x.e += h.h * (h.ch || 0);
+    });
+  Object.entries(J).forEach(([f, j]) => {
+    if (!(+j.h > 0)) return;
+    const ch = D[f] && D[f].ch != null ? D[f].ch : a.ch || 0;
+    D[f] = { f, h: +j.h, e: +j.h * ch, ch, jor: 1 };
+  });
+  return Object.values(D);
+}
+const ayDev = id => r2(ayPagoDias(id).reduce((a, x) => a + x.e, 0)),
   ayPagado = id =>
     r2(
       AYP()
@@ -793,14 +812,13 @@ function fAyCuenta(id) {
     o.id = 'ov-ayc';
     document.body.appendChild(o);
   }
-  const H = S.horas.filter(h => h.ay == id),
-    M = new Map();
-  H.forEach(h => {
-    const k = (h.f || '').slice(0, 7);
+  const M = new Map();
+  ayPagoDias(id).forEach(d => {
+    const k = (d.f || '').slice(0, 7);
     if (!M.has(k)) M.set(k, { h: 0, e: 0 });
     const x = M.get(k);
-    x.h += h.h;
-    x.e += h.h * (h.ch || 0);
+    x.h += d.h;
+    x.e += d.e;
   });
   const P = AYP()
       .filter(x => x.ay == id)

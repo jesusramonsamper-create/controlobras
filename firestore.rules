@@ -35,7 +35,11 @@ service cloud.firestore {
         // página del ayudante: añade los partes para el cliente que hace sin orden (lista en pcs)
         || (resource.data.tipo == 'ay' && resource.data.anulado == false && request.time < resource.data.vence
             && cambia(['pcs', 'fPcs']) && nuevo().pcs is string && nuevo().pcs.size() < 900000
-            && nuevo().fPcs == request.time);
+            && nuevo().fPcs == request.time)
+        // página del ayudante: apunta su día (entrada, salida, descanso) en dias
+        || (resource.data.tipo == 'ay' && resource.data.anulado == false && request.time < resource.data.vence
+            && cambia(['dias', 'fDias']) && nuevo().dias is string && nuevo().dias.size() < 200000
+            && nuevo().fDias == request.time);
     }
   }
 }

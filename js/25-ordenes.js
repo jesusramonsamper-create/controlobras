@@ -86,6 +86,7 @@ function ptVisSync() {
   });
   if (ch) save();
   if (typeof ptRepSync === 'function') ptRepSync();
+  if (typeof ayJorSync === 'function') ayJorSync();
 }
 /* lo que ve el ayudante (también sirve de texto para WhatsApp) */
 function ptPubDoc(p) {

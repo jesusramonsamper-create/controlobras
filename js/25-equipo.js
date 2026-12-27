@@ -483,6 +483,8 @@ function ayPcOk(aid, pid, oid) {
   S.pcl = S.pcl || [];
   S.pcl.push(pc);
   if (o && pc.fin === 'pend' && typeof pclPend === 'function') pclPend(pc);
+  /* sus horas van a la obra (como las de una orden) */
+  if (o && pc.h > 0) diaSetH(o.id, pc.f, a.id, r2(diaH(o.id, pc.f, a.id) + pc.h));
   /* apuntado en local (por si no hay conexión) y en su página, para que vea «Recibido» */
   a.pcOk = [...(a.pcOk || []), pid].slice(-500);
   save();
@@ -523,7 +525,7 @@ function ayHoras(id) {
     d = new Date(td + 'T12:00'),
     lun = addD(td, -((d.getDay() + 6) % 7)),
     mes = td.slice(0, 7),
-    H = S.horas.filter(h => h.ay == id),
+    H = ayPagoDias(id), // su jornada si la apuntó; si no, las horas de los partes
     sum = L => r2(L.reduce((a, h) => a + h.h, 0));
   return {
     sem: sum(H.filter(h => h.f >= lun && h.f <= td)),
@@ -538,7 +540,8 @@ const ptIr = pid => {
 };
 function rEquipo() {
   const A = AY(),
-    rev = A.reduce((a, x) => a + ayRev(x.id).length + ayPcs(x.id).length, 0);
+    rev = A.reduce((a, x) => a + ayRev(x.id).length + ayPcs(x.id).length, 0),
+    perd = A.reduce((a, x) => a + ayPerdNuevos(x.id).length, 0);
   const ordLn = p => {
     const o = obra(p.obra),
       R = ptRep(p),
@@ -562,11 +565,12 @@ function rEquipo() {
  ${R.length ? `<div style="margin-top:6px"><b style="color:#38bdf8">📋 Partes por revisar · ${R.length}</b>${R.map(ordLn).join('')}</div>` : ''}
  ${PC.length ? `<div style="margin-top:6px"><b style="color:#38bdf8">📝 Partes para el cliente que ha hecho · ${PC.length}</b>${PC.map(r => `<div class="ln" style="align-items:center"><span><b>${esc(r.cli)}</b><br><span class="m">${esc(fD(r.f))} · ${r.fir ? '✍️ firmado' : 'sin firmar'}${ayObraSug(r) ? ' · 📁 ' + esc(onom(ayObraSug(r))) : ' · sin obra'}</span></span><span><button class="btn ok" onclick="ayPcVer(${a.id},'${esc(r.id)}')">👀 Revisar y guardar</button></span></div>`).join('')}</div>` : ''}
  <div style="margin-top:8px"><b>📄 Órdenes pendientes · ${P.length}</b>${P.map(ordLn).join('') || '<p class="m" style="margin:4px 0">No tiene órdenes pendientes. Asígnale una desde la orden, en «Quién la hace».</p>'}</div>
+ ${typeof ayJorHtml === 'function' ? ayJorHtml(a) : ''}
  ${herr.length ? `<div style="margin-top:8px"><b>🔧 Herramientas que se ha llevado · ${herr.length}</b>${herr.map(h => `<div style="padding:8px 0;border-bottom:1px solid var(--b)"><span>${esc(h.nom)}<br><span class="m">📍 ${esc(obra(h.ob) ? onom(obra(h.ob)) : '(obra borrada)')} · desde el ${esc(fD(h.lleva.f))}</span></span></div>`).join('')}</div>` : ''}
  <p class="m" style="margin:10px 0 0">📲 ${X ? 'Su página: ' + (X.vistas ? 'abierta ' + X.vistas + (X.vistas == 1 ? ' vez' : ' veces') + (X.ultVista ? ', la última el ' + fDH(tsMs(X.ultVista)) : '') : 'aún no la ha abierto') : 'Aún no tiene su página'}</p>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn p" onclick="ayEnlace(${a.id})">📲 ${X ? 'Su página' : 'Crear su página'}</button><button class="btn" onclick="fAyCuenta(${a.id})">💶 Cuenta</button><button class="btn" onclick="fAyud(${a.id},render)" aria-label="Editar ${esc(a.nom)}">✏️ Editar</button></div></div>`;
   };
   return `<div class="row"><h3>👷 Ayudantes</h3><button class="btn p" onclick="fAyud(null,render)">+ Ayudante</button></div>
- <p class="m">${rev ? `<b style="color:#38bdf8">📋 ${rev} parte${rev == 1 ? '' : 's'} por revisar.</b> ` : ''}Cada ayudante ve en su página solo las órdenes que le asignas y te envía su parte con las horas y el material.</p>
+ <p class="m">${rev ? `<b style="color:#38bdf8">📋 ${rev} parte${rev == 1 ? '' : 's'} por revisar.</b> ` : ''}${perd ? `<b style="color:#fb923c">⏱️ ${perd} día${perd == 1 ? '' : 's'} con tiempo sin parte.</b> ` : ''}Cada ayudante ve en su página solo las órdenes que le asignas y te envía su parte con las horas y el material.</p>
  ${A.map(card).join('') || '<div class="card"><p class="m" style="margin:0">Aún no tienes ayudantes. Añade uno con «+ Ayudante»: le pones lo que le pagas por hora y lo que cobras por él, y luego le creas su página para mandarle las órdenes.</p></div>'}`;
 }

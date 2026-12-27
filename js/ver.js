@@ -245,14 +245,15 @@
     const est = await Promise.all(
       O.map(o =>
         leer(DB + '/pub/' + o.t)
-          .then(d =>
-            d && !d.anulado
-              ? { rep: !!(parseRep(d.rep) || {}).env, ok: !!d.repOk, hecho: /"hecho":1/.test(d.d || '') }
-              : null
-          )
+          .then(d => {
+            if (!d || d.anulado) return null;
+            const r = parseRep(d.rep) || {};
+            return { rep: !!r.env, ok: !!d.repOk, hecho: /"hecho":1/.test(d.d || ''), h: r.env ? r.h : 0 };
+          })
           .catch(() => ({}))
       )
     );
+    HPAR = {};
     const td = hoyS(),
       L = O.map((o, i) => ({ ...o, e: est[i] })).filter(o => o.e),
       it = o =>
@@ -260,8 +261,11 @@
       sec = (t, A) =>
         A.length ? `<h3 style="margin:18px 0 4px">${t} · ${A.length}</h3>${A.map(it).join('')}` : '',
       pend = L.filter(o => !o.e.ok),
+      _hp = L.forEach(o => {
+        if (o.e.h) HPAR[o.f] = (HPAR[o.f] || 0) + o.e.h;
+      }),
       hechas = L.filter(o => o.e.ok);
-    V.innerHTML = `<div class="card"><div class="m">${emp ? esc(emp) + ' · ' : ''}MIS ÓRDENES DE TRABAJO</div><b style="font-size:20px">Hola, ${esc(T_(j.nom, 60))}</b><p class="m" style="margin:6px 0 0">Aquí tienes las órdenes que te mandan. Toca una para verla y, al terminar, envía tu parte con las horas y el material.</p><button class="btn p big" id="npc" type="button" style="margin-top:10px">📝 Nuevo parte para el cliente</button><p class="m" style="margin:6px 0 0">📌 Guarda esta página en la pantalla de inicio (menú del navegador → «Añadir a pantalla de inicio»).</p></div>
+    V.innerHTML = `<div class="card"><div class="m">${emp ? esc(emp) + ' · ' : ''}MIS ÓRDENES DE TRABAJO</div><b style="font-size:20px">Hola, ${esc(T_(j.nom, 60))}</b><p class="m" style="margin:6px 0 0">Aquí tienes las órdenes que te mandan. Toca una para verla y, al terminar, envía tu parte con las horas y el material.</p><button class="btn ok big" id="ndia" type="button" style="margin-top:10px">🕐 Apuntar mi día</button><button class="btn p big" id="npc" type="button" style="margin-top:8px">📝 Nuevo parte para el cliente</button><p class="m" style="margin:6px 0 0">📌 Guarda esta página en la pantalla de inicio (menú del navegador → «Añadir a pantalla de inicio»).</p></div>
  ${sec(
    '⚠️ Atrasadas',
    pend.filter(o => o.f < td)
@@ -275,8 +279,10 @@
    'Próximas',
    pend.filter(o => o.f > masD(td, 1))
  )}
- ${pend.length ? '' : '<p class="m" style="text-align:center;margin-top:20px">No tienes órdenes pendientes.</p>'}${hechas.length ? sec('✅ Aceptadas', hechas.slice(0, 15)) : ''}${misPcs(a)}<p class="nota">Esta página se actualiza sola.</p>`;
+ ${pend.length ? '' : '<p class="m" style="text-align:center;margin-top:20px">No tienes órdenes pendientes.</p>'}${hechas.length ? sec('✅ Aceptadas', hechas.slice(0, 15)) : ''}${misDias(a)}${misPcs(a)}<p class="nota">Esta página se actualiza sola.</p>`;
     document.getElementById('npc').onclick = () => parteSuelto(O);
+    document.getElementById('ndia').onclick = () => miDia(O, hoyS());
+    V.querySelectorAll('[data-dia]').forEach(b => (b.onclick = () => miDia(O, b.dataset.dia)));
     if (!dueno) {
       let ya = false;
       try {
@@ -300,7 +306,137 @@
       return [];
     }
   };
-  let AYD = null; // la página del ayudante tal como se leyó
+  let AYD = null, // la página del ayudante tal como se leyó
+    HPAR = {}; // horas de las órdenes con parte enviado, por día
+  /* ---------- su día: entrada, salida y descanso. Son las horas que le cuentan; se comparan con las de los partes ---------- */
+  const minDe = x => (/^\d{1,2}:\d{2}$/.test(x || '') ? +x.split(':')[0] * 60 + +x.split(':')[1] : null);
+  const horasDia = (he, hs, des) => {
+    const a = minDe(he),
+      b = minDe(hs);
+    return a != null && b != null && b > a
+      ? Math.max(0, Math.round(((b - a - (+des || 0)) / 60) * 100) / 100)
+      : 0;
+  };
+  const dias = a => {
+    try {
+      const o = JSON.parse(a.dias || '{}');
+      return o && typeof o === 'object' && !Array.isArray(o) ? o : {};
+    } catch (_) {
+      return {};
+    }
+  };
+  const hT = h => String(Math.round(h * 100) / 100).replace('.', ',') + ' h';
+  /* horas que ha puesto en partes ese día (órdenes y partes sueltos) */
+  const hPartes = f =>
+    Math.round(
+      ((HPAR[f] || 0) +
+        lista(AYD && AYD.pcs, 60)
+          .filter(p => p && p.f === f)
+          .reduce((x, p) => x + num(p.h), 0)) *
+        100
+    ) / 100;
+  function misDias(a) {
+    AYD = a;
+    const D = dias(a),
+      L = Object.keys(D)
+        .filter(f => /^\d{4}-\d{2}-\d{2}$/.test(f))
+        .sort()
+        .reverse()
+        .slice(0, 7);
+    if (!L.length) return '';
+    return `<h3 style="margin:18px 0 4px">🕐 Mis días</h3>${L.map(f => {
+      const d = D[f] || {},
+        hp = hPartes(f);
+      return `<button type="button" class="card" data-dia="${f}" style="display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer"><div class="row"><b>${esc(diaL(f))}</b><b>${hT(num(d.h))}</b></div><div class="m">${esc(T_(d.he, 5))}–${esc(T_(d.hs, 5))}${num(d.des) ? ' · descanso ' + num(d.des) + ' min' : ''}${d.lug ? ' · ' + esc(T_(d.lug, 80)) : ''}</div><div class="m">En partes: ${hT(hp)}</div></button>`;
+    }).join('')}`;
+  }
+  function miDia(O, f0) {
+    const inp =
+        'width:100%;padding:10px;border:1px solid var(--b);border-radius:10px;font:inherit;font-size:16px;box-sizing:border-box',
+      lugs = [...new Set(['Nave', ...O.map(o => T_(o.obra, 120))])];
+    let f = f0;
+    const ov = document.createElement('div');
+    ov.id = 'ov-dia';
+    ov.style.cssText =
+      'position:fixed;inset:0;background:var(--bg,#eef2f7);overflow:auto;z-index:40;padding:12px';
+    const q = id => ov.querySelector('#' + id);
+    const pinta = () => {
+      const d = dias(AYD || {})[f] || {};
+      ov.innerHTML = `<div class="vw" style="padding:0"><div class="card" style="margin-top:0"><div class="row"><b style="font-size:19px">🕐 Mi día</b><button class="btn" id="dx" type="button">Cerrar</button></div>
+ <p class="m" style="margin:4px 0 0">Pon a qué hora empiezas y terminas, contando el tiempo de ir a la nave, cargar, aparcar y recoger. Son las horas que te cuentan.</p>
+ <label for="dfe">Día</label><input type="date" id="dfe" value="${esc(f)}" max="${hoyS()}" style="${inp}">
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label for="dhe">Entrada</label><input type="time" id="dhe" value="${esc(T_(d.he, 5))}" style="${inp}"></div><div><label for="dhs">Salida</label><input type="time" id="dhs" value="${esc(T_(d.hs, 5))}" style="${inp}"></div></div>
+ <label for="dde">Descanso (comida, almuerzo)</label><select id="dde" style="${inp}">${[0, 15, 30, 45, 60, 90, 120].map(m => `<option value="${m}"${num(d.des) === m ? ' selected' : ''}>${m ? m + ' minutos' : 'Sin descanso'}</option>`).join('')}</select>
+ <label for="dlu">Dónde has estado (opcional)</label><input type="text" id="dlu" list="dl-lu" maxlength="200" value="${esc(T_(d.lug, 200))}" placeholder="Ej.: Nave y obra de Marta" style="${inp}"><datalist id="dl-lu">${lugs.map(x => `<option value="${esc(x)}"></option>`).join('')}</datalist>
+ <label for="dno">Nota (opcional)</label><textarea id="dno" rows="2" maxlength="1000" style="${inp}">${esc(T_(d.nota, 1000))}</textarea>
+ <div class="card" style="margin:12px 0 0;background:var(--bg,#eef2f7)" id="dre"></div>
+ <button class="btn ok big" id="dok" type="button" style="margin-top:10px">💾 Guardar mi día</button><div id="der"></div></div></div>`;
+      const res = () => {
+        const h = horasDia(q('dhe').value, q('dhs').value, q('dde').value),
+          hp = hPartes(f);
+        q('dre').innerHTML =
+          `<div class="row"><span>Horas del día</span><b>${hT(h)}</b></div><div class="row m"><span>Horas en tus partes de ese día</span><span>${hT(hp)}</span></div>${h && h - hp >= 0.25 ? `<p class="m" style="margin:6px 0 0">${hT(h - hp)} sin parte (nave, carga, desplazamientos…).</p>` : ''}`;
+      };
+      q('dx').onclick = () => ov.remove();
+      q('dfe').onchange = () => {
+        const v = q('dfe').value;
+        if (/^\d{4}-\d{2}-\d{2}$/.test(v)) {
+          f = v;
+          pinta();
+        }
+      };
+      ['dhe', 'dhs', 'dde'].forEach(k => (q(k).oninput = q(k).onchange = res));
+      res();
+      q('dok').onclick = guarda;
+    };
+    const guarda = async () => {
+      const he = q('dhe').value,
+        hs = q('dhs').value,
+        des = +q('dde').value || 0,
+        h = horasDia(he, hs, des),
+        no = m => (q('der').innerHTML = msg(m, 'ko'));
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(f) || f > hoyS()) return no('Elige el día');
+      if (!he || !hs) return no('Pon la hora de entrada y la de salida');
+      if (!(h > 0)) return no('La salida tiene que ser después de la entrada (y más que el descanso)');
+      const b = q('dok');
+      b.disabled = true;
+      b.textContent = 'Guardando…';
+      try {
+        const a = (await leer(AYN)) || {},
+          D = dias(a);
+        D[f] = {
+          he,
+          hs,
+          des,
+          h,
+          lug: q('dlu').value.trim().slice(0, 200),
+          nota: q('dno').value.trim().slice(0, 1000),
+          ts: Date.now()
+        };
+        /* solo los últimos 62 días */
+        Object.keys(D)
+          .sort()
+          .reverse()
+          .slice(62)
+          .forEach(k => delete D[k]);
+        await commit({ dias: { stringValue: JSON.stringify(D) } }, ['dias'], [ahora('fDias')], AYN);
+        ov.remove();
+        cargaAy();
+        setTimeout(() => {
+          const x = document.createElement('div');
+          x.innerHTML = msg('✅ Día guardado: ' + hT(h), 'ok');
+          V.prepend(x.firstChild);
+        }, 400);
+      } catch (_) {
+        b.disabled = false;
+        b.textContent = '💾 Guardar mi día';
+        no('No se ha podido guardar. Comprueba la conexión y vuelve a intentarlo.');
+      }
+    };
+    pinta();
+    document.body.appendChild(ov);
+    window.scrollTo(0, 0);
+  }
   function misPcs(a) {
     AYD = a;
     const ok = new Set(lista(a.pcOk, 500)),
