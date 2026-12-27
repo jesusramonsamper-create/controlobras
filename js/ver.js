@@ -308,15 +308,7 @@
   };
   let AYD = null, // la página del ayudante tal como se leyó
     HPAR = {}; // horas de las órdenes con parte enviado, por día
-  /* ---------- su día: entrada, salida y descanso. Son las horas que le cuentan; se comparan con las de los partes ---------- */
-  const minDe = x => (/^\d{1,2}:\d{2}$/.test(x || '') ? +x.split(':')[0] * 60 + +x.split(':')[1] : null);
-  const horasDia = (he, hs, des) => {
-    const a = minDe(he),
-      b = minDe(hs);
-    return a != null && b != null && b > a
-      ? Math.max(0, Math.round(((b - a - (+des || 0)) / 60) * 100) / 100)
-      : 0;
-  };
+  /* ---------- su día: horas, dónde ha estado y material. Son las horas que le cuentan; se comparan con las de los partes ---------- */
   const dias = a => {
     try {
       const o = JSON.parse(a.dias || '{}');
@@ -347,57 +339,131 @@
     return `<h3 style="margin:18px 0 4px">🕐 Mis días</h3>${L.map(f => {
       const d = D[f] || {},
         hp = hPartes(f);
-      return `<button type="button" class="card" data-dia="${f}" style="display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer"><div class="row"><b>${esc(diaL(f))}</b><b>${hT(num(d.h))}</b></div><div class="m">${esc(T_(d.he, 5))}–${esc(T_(d.hs, 5))}${num(d.des) ? ' · descanso ' + num(d.des) + ' min' : ''}${d.lug ? ' · ' + esc(T_(d.lug, 80)) : ''}</div><div class="m">En partes: ${hT(hp)}</div></button>`;
+      return `<button type="button" class="card" data-dia="${f}" style="display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer"><div class="row"><b>${esc(diaL(f))}</b><b>${hT(num(d.h))}</b></div><div class="m">${d.he ? esc(T_(d.he, 5)) + '–' + esc(T_(d.hs, 5)) + ' · ' : ''}${esc(T_(d.obra || d.lug, 120))}${A_(d.mats, 100).length ? ' · 📦 ' + A_(d.mats, 100).length + ' material' + (A_(d.mats, 100).length > 1 ? 'es' : '') : ''}</div><div class="m">En partes: ${hT(hp)}</div></button>`;
     }).join('')}`;
   }
   function miDia(O, f0) {
     const inp =
         'width:100%;padding:10px;border:1px solid var(--b);border-radius:10px;font:inherit;font-size:16px;box-sizing:border-box',
-      lugs = [...new Set(['Nave', ...O.map(o => T_(o.obra, 120))])];
-    let f = f0;
+      obras = [];
+    O.forEach(o => {
+      if (o.obra && !obras.some(x => x.obra === o.obra)) obras.push(o);
+    });
+    let st = [];
+    try {
+      st = A_(JSON.parse((AYD && AYD.d) || '{}').st, 3000).map(x => [x[0], T_(x[1], 120), T_(x[2], 12)]);
+    } catch (_) {}
+    const SITIOS = ['Nave / almacén', 'Comprando material'];
+    let f = f0,
+      F = null;
+    /* lo de ese día (si ya lo apuntó) */
+    const carga = () => {
+      const d = dias(AYD || {})[f] || {},
+        i = obras.findIndex(o => (d.oid != null && o.oid === d.oid) || (d.obra && o.obra === d.obra));
+      F = {
+        h: num(d.h) || '',
+        sit: i >= 0 ? 'o' + i : SITIOS.includes(d.lug) ? d.lug : d.lug ? 'otro' : obras.length ? '' : '',
+        lug: SITIOS.includes(d.lug) ? '' : T_(d.lug, 200),
+        nota: T_(d.nota, 1000),
+        mats: A_(d.mats, 100).map(m => ({
+          mid: m[0] ?? null,
+          nom: T_(m[1], 120),
+          cant: num(m[2]),
+          u: T_(m[3], 12)
+        })),
+        q: ''
+      };
+    };
     const ov = document.createElement('div');
     ov.id = 'ov-dia';
     ov.style.cssText =
       'position:fixed;inset:0;background:var(--bg,#eef2f7);overflow:auto;z-index:40;padding:12px';
     const q = id => ov.querySelector('#' + id);
     const pinta = () => {
-      const d = dias(AYD || {})[f] || {};
       ov.innerHTML = `<div class="vw" style="padding:0"><div class="card" style="margin-top:0"><div class="row"><b style="font-size:19px">🕐 Mi día</b><button class="btn" id="dx" type="button">Cerrar</button></div>
- <p class="m" style="margin:4px 0 0">Pon a qué hora empiezas y terminas, contando el tiempo de ir a la nave, cargar, aparcar y recoger. Son las horas que te cuentan.</p>
+ <p class="m" style="margin:4px 0 0">Pon las horas de todo el día, contando ir a la nave, a por material, aparcar y recoger. Son las horas que te cuentan.</p>
  <label for="dfe">Día</label><input type="date" id="dfe" value="${esc(f)}" max="${hoyS()}" style="${inp}">
- <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label for="dhe">Entrada</label><input type="time" id="dhe" value="${esc(T_(d.he, 5))}" style="${inp}"></div><div><label for="dhs">Salida</label><input type="time" id="dhs" value="${esc(T_(d.hs, 5))}" style="${inp}"></div></div>
- <label for="dde">Descanso (comida, almuerzo)</label><select id="dde" style="${inp}">${[0, 15, 30, 45, 60, 90, 120].map(m => `<option value="${m}"${num(d.des) === m ? ' selected' : ''}>${m ? m + ' minutos' : 'Sin descanso'}</option>`).join('')}</select>
- <label for="dlu">Dónde has estado (opcional)</label><input type="text" id="dlu" list="dl-lu" maxlength="200" value="${esc(T_(d.lug, 200))}" placeholder="Ej.: Nave y obra de Marta" style="${inp}"><datalist id="dl-lu">${lugs.map(x => `<option value="${esc(x)}"></option>`).join('')}</datalist>
- <label for="dno">Nota (opcional)</label><textarea id="dno" rows="2" maxlength="1000" style="${inp}">${esc(T_(d.nota, 1000))}</textarea>
+ <label for="dhh">Horas trabajadas</label><input type="number" id="dhh" inputmode="decimal" step="0.25" min="0" max="24" placeholder="Ej.: 9" value="${esc(F.h)}" style="${inp}">
+ <label for="dsi">¿Dónde has estado?</label><select id="dsi" style="${inp}"><option value="">— Elige —</option>${obras.map((o, i) => `<option value="o${i}"${F.sit === 'o' + i ? ' selected' : ''}>${esc(T_(o.obra, 120))}</option>`).join('')}${SITIOS.map(x => `<option${F.sit === x ? ' selected' : ''}>${x}</option>`).join('')}<option value="otro"${F.sit === 'otro' ? ' selected' : ''}>Otro sitio (lo escribo)</option></select>
+ <div id="dluw" style="${F.sit === 'otro' ? '' : 'display:none'}"><label for="dlu">¿Dónde?</label><input type="text" id="dlu" maxlength="200" value="${esc(F.lug)}" style="${inp}"></div>
+ <label>Material que has gastado (opcional)</label>
+ <div id="dml">${F.mats.map((m, k) => `<div style="display:flex;gap:6px;align-items:center;margin-top:6px"><span style="flex:1">${esc(m.nom)}</span><input type="number" data-mq="${k}" inputmode="decimal" step="any" min="0" value="${m.cant || ''}" style="${inp};width:80px" aria-label="Cantidad"><span class="m" style="width:44px">${esc(m.u || 'ud.')}</span><button type="button" class="btn ko" data-mx="${k}" aria-label="Quitar">✕</button></div>`).join('')}</div>
+ <input type="search" id="dmq" placeholder="🔍 Buscar material (ej.: cable 2,5)" value="${esc(F.q)}" style="${inp};margin-top:8px" autocomplete="off"><div id="dmr"></div>
+ <label for="dno">Nota (opcional)</label><textarea id="dno" rows="2" maxlength="1000" style="${inp}">${esc(F.nota)}</textarea>
  <div class="card" style="margin:12px 0 0;background:var(--bg,#eef2f7)" id="dre"></div>
  <button class="btn ok big" id="dok" type="button" style="margin-top:10px">💾 Guardar mi día</button><div id="der"></div></div></div>`;
       const res = () => {
-        const h = horasDia(q('dhe').value, q('dhs').value, q('dde').value),
+        const h = num(q('dhh').value),
           hp = hPartes(f);
         q('dre').innerHTML =
-          `<div class="row"><span>Horas del día</span><b>${hT(h)}</b></div><div class="row m"><span>Horas en tus partes de ese día</span><span>${hT(hp)}</span></div>${h && h - hp >= 0.25 ? `<p class="m" style="margin:6px 0 0">${hT(h - hp)} sin parte (nave, carga, desplazamientos…).</p>` : ''}`;
+          `<div class="row"><span>Horas del día</span><b>${hT(h)}</b></div><div class="row m"><span>Horas en tus partes de ese día</span><span>${hT(hp)}</span></div>${h && h - hp >= 0.25 ? `<p class="m" style="margin:6px 0 0">${hT(h - hp)} sin parte (nave, material, desplazamientos…).</p>` : ''}`;
+      };
+      const lee = () => {
+        F.h = q('dhh').value;
+        F.sit = q('dsi').value;
+        F.lug = q('dlu').value;
+        F.nota = q('dno').value;
+        ov.querySelectorAll('[data-mq]').forEach(x => (F.mats[+x.dataset.mq].cant = num(x.value)));
       };
       q('dx').onclick = () => ov.remove();
       q('dfe').onchange = () => {
         const v = q('dfe').value;
         if (/^\d{4}-\d{2}-\d{2}$/.test(v)) {
           f = v;
+          carga();
           pinta();
         }
       };
-      ['dhe', 'dhs', 'dde'].forEach(k => (q(k).oninput = q(k).onchange = res));
+      q('dhh').oninput = res;
+      q('dsi').onchange = () => (q('dluw').style.display = q('dsi').value === 'otro' ? '' : 'none');
+      ov.querySelectorAll('[data-mx]').forEach(
+        b =>
+          (b.onclick = () => {
+            lee();
+            F.mats.splice(+b.dataset.mx, 1);
+            pinta();
+          })
+      );
+      /* buscador de material: sin tildes, trozos de palabra en cualquier orden */
+      const busca = () => {
+        const v = q('dmq').value,
+          w = sinTilde(v).split(/\s+/).filter(Boolean),
+          r = q('dmr');
+        F.q = v;
+        if (!w.length) return (r.innerHTML = '');
+        const L = st.filter(x => w.every(p => sinTilde(x[1]).includes(p))).slice(0, 30);
+        r.innerHTML = `<div class="card" style="margin-top:6px;padding:6px 10px;max-height:300px;overflow:auto">${L.map((x, i) => `<button type="button" class="ln" data-r="${i}" style="width:100%;background:none;border:0;border-bottom:1px solid var(--b);font:inherit;color:inherit;text-align:left;padding:12px 2px;cursor:pointer"><span>${esc(x[1])}${x[2] ? ` <span class="m">(${esc(x[2])})</span>` : ''}</span><b style="color:#059669">＋</b></button>`).join('') || '<p class="m" style="margin:8px 0">No está en el almacén.</p>'}<button type="button" class="ln" data-r="libre" style="width:100%;background:none;border:0;font:inherit;color:inherit;text-align:left;padding:12px 2px;cursor:pointer">✏️ Añadir «${esc(v.trim())}» escrito a mano</button></div>`;
+        r.querySelectorAll('[data-r]').forEach(
+          b =>
+            (b.onclick = () => {
+              lee();
+              const x = b.dataset.r === 'libre' ? [null, v.trim().slice(0, 120), ''] : L[+b.dataset.r];
+              F.mats.push({ mid: x[0], nom: x[1], cant: 1, u: x[2] });
+              F.q = '';
+              pinta();
+              const y = ov.querySelector(`[data-mq="${F.mats.length - 1}"]`);
+              if (y) {
+                y.focus();
+                y.select();
+              }
+            })
+        );
+      };
+      q('dmq').oninput = busca;
+      if (F.q) busca();
       res();
-      q('dok').onclick = guarda;
+      q('dok').onclick = () => {
+        lee();
+        guarda();
+      };
     };
     const guarda = async () => {
-      const he = q('dhe').value,
-        hs = q('dhs').value,
-        des = +q('dde').value || 0,
-        h = horasDia(he, hs, des),
-        no = m => (q('der').innerHTML = msg(m, 'ko'));
+      const h = num(F.h),
+        no = m => (q('der').innerHTML = msg(m, 'ko')),
+        o = F.sit[0] === 'o' && F.sit !== 'otro' ? obras[+F.sit.slice(1)] : null;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(f) || f > hoyS()) return no('Elige el día');
-      if (!he || !hs) return no('Pon la hora de entrada y la de salida');
-      if (!(h > 0)) return no('La salida tiene que ser después de la entrada (y más que el descanso)');
+      if (!(h > 0 && h <= 24)) return no('Pon las horas trabajadas');
+      if (!F.sit) return no('Elige dónde has estado');
       const b = q('dok');
       b.disabled = true;
       b.textContent = 'Guardando…';
@@ -405,15 +471,14 @@
         const a = (await leer(AYN)) || {},
           D = dias(a);
         D[f] = {
-          he,
-          hs,
-          des,
           h,
-          lug: q('dlu').value.trim().slice(0, 200),
-          nota: q('dno').value.trim().slice(0, 1000),
+          oid: o && o.oid != null ? o.oid : null,
+          obra: o ? T_(o.obra, 120) : '',
+          lug: o ? '' : F.sit === 'otro' ? F.lug.trim().slice(0, 200) : F.sit,
+          nota: F.nota.trim().slice(0, 1000),
+          mats: F.mats.filter(m => m.cant > 0).map(m => [m.mid, m.nom, m.cant, m.u]),
           ts: Date.now()
         };
-        /* solo los últimos 62 días */
         Object.keys(D)
           .sort()
           .reverse()
@@ -433,6 +498,7 @@
         no('No se ha podido guardar. Comprueba la conexión y vuelve a intentarlo.');
       }
     };
+    carga();
     pinta();
     document.body.appendChild(ov);
     window.scrollTo(0, 0);

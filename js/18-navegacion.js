@@ -106,7 +106,7 @@ function cntH(k) {
       return r
         ? '📋 ' + r + ' parte' + (r == 1 ? '' : 's') + ' por revisar'
         : pd
-          ? '⏱️ ' + pd + ' día' + (pd == 1 ? '' : 's') + ' con tiempo sin parte'
+          ? '⏱️ ' + pd + ' día' + (pd == 1 ? '' : 's') + ' por revisar'
           : A.length
             ? 'Ayudantes: ' + A.length
             : 'Añade a quien te ayuda';

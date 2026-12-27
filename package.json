@@ -1,6 +1,6 @@
 {
   "name": "controlobras",
-  "version": "88.0.0",
+  "version": "89.0.0",
   "private": true,
   "description": "ControlObras: presupuestos, obras, facturas y stock para electricista autónomo (PWA sin dependencias).",
   "scripts": {

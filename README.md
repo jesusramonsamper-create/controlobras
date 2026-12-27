@@ -191,3 +191,6 @@ mismo nombre. Muestra lo que falta y saca la lista para pedirlo por WhatsApp o c
 
 ## v88
 - **Jornada del ayudante** (`js/25-jornadas.js`): en su página, «🕐 Apuntar mi día» (entrada, salida, descanso, dónde, nota) → campo `dias` del documento `pub` tipo `ay` (nueva regla: hay que volver a publicar `firestore.rules`). Se copian a `a.jor`. Lo que le cuenta para pagarle (`ayPagoDias`: cuenta, semana, mes) es su jornada si la apuntó; si no, las horas de sus partes. Si la jornada supera lo puesto en partes ese día (aceptados + enviados + sueltos), la diferencia es «tiempo sin parte»: aviso (toast, menú, tarjeta en Ayudantes, «🕐 Ver sus días»). Los partes sueltos guardados con obra ponen sus horas en la obra.
+
+## v89
+- **Día del ayudante**: solo horas (número), dónde ha estado (sus obras, nave, comprando material u otro) y el material gastado (buscador del almacén o escrito a mano). En «Ayudantes», al tocar un día (`ayJorDia`): corregir sus horas (`hOwn`), repartir las horas sin parte a una obra (`diaSetH`) o dejarlas como tiempo perdido (`res`), y meter el material en la obra (`matsOk`; lo del almacén descuenta stock). El aviso sale mientras quede algo por decidir.

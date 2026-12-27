@@ -773,9 +773,10 @@ function ayPagoDias(id) {
       x.e += h.h * (h.ch || 0);
     });
   Object.entries(J).forEach(([f, j]) => {
-    if (!(+j.h > 0)) return;
+    const jh = j.hOwn != null ? +j.hOwn : +j.h;
+    if (!(jh > 0)) return;
     const ch = D[f] && D[f].ch != null ? D[f].ch : a.ch || 0;
-    D[f] = { f, h: +j.h, e: +j.h * ch, ch, jor: 1 };
+    D[f] = { f, h: jh, e: jh * ch, ch, jor: 1 };
   });
   return Object.values(D);
 }

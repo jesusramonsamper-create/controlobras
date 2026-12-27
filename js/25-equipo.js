@@ -571,6 +571,6 @@ function rEquipo() {
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn p" onclick="ayEnlace(${a.id})">📲 ${X ? 'Su página' : 'Crear su página'}</button><button class="btn" onclick="fAyCuenta(${a.id})">💶 Cuenta</button><button class="btn" onclick="fAyud(${a.id},render)" aria-label="Editar ${esc(a.nom)}">✏️ Editar</button></div></div>`;
   };
   return `<div class="row"><h3>👷 Ayudantes</h3><button class="btn p" onclick="fAyud(null,render)">+ Ayudante</button></div>
- <p class="m">${rev ? `<b style="color:#38bdf8">📋 ${rev} parte${rev == 1 ? '' : 's'} por revisar.</b> ` : ''}${perd ? `<b style="color:#fb923c">⏱️ ${perd} día${perd == 1 ? '' : 's'} con tiempo sin parte.</b> ` : ''}Cada ayudante ve en su página solo las órdenes que le asignas y te envía su parte con las horas y el material.</p>
+ <p class="m">${rev ? `<b style="color:#38bdf8">📋 ${rev} parte${rev == 1 ? '' : 's'} por revisar.</b> ` : ''}${perd ? `<b style="color:#fb923c">⏱️ ${perd} día${perd == 1 ? '' : 's'} por revisar (horas sin parte o material).</b> ` : ''}Cada ayudante ve en su página solo las órdenes que le asignas y te envía su parte con las horas y el material.</p>
  ${A.map(card).join('') || '<div class="card"><p class="m" style="margin:0">Aún no tienes ayudantes. Añade uno con «+ Ayudante»: le pones lo que le pagas por hora y lo que cobras por él, y luego le creas su página para mandarle las órdenes.</p></div>'}`;
 }
