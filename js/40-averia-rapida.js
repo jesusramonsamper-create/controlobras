@@ -4,6 +4,17 @@
    2) avTerminar(oid): en una sola pantalla, al acabar: horas, desplazamiento, material, trabajo realizado,
       firma del cliente y cómo paga. Guarda las horas, el material y el desplazamiento en la avería, el parte
       firmado, la factura, el cobro, y la deja terminada. */
+const AV_IVA = [
+  [21, '21 % (normal)'],
+  [10, '10 % (reforma de vivienda)'],
+  [4, '4 %'],
+  [0, '0 % (sin IVA)']
+];
+/* IVA que sale de primeras: el del último trabajo de ese cliente o el de tu empresa */
+const avIva0 = c => {
+  const v = +(c && c.iva != null ? c.iva : c && c.O && c.O[0] ? c.O[0].iva : S.emp.iva);
+  return AV_IVA.some(x => x[0] === v) ? v : 21;
+};
 function avRapida(c) {
   const C = typeof cliTodos === 'function' ? cliTodos() : [],
     ov = document.createElement('div');
@@ -16,13 +27,15 @@ function avRapida(c) {
  <label for="av-q">¿Qué le pasa?</label><input id="av-q" placeholder="Ej.: salta el diferencial">
  <label for="av-w">¿Cuándo vas?</label><select id="av-w"><option value="ya">Ahora / hoy</option><option value="otro">Otro día</option></select>
  <div id="av-ow" style="display:none;gap:8px;grid-template-columns:1fr 1fr"><div><label for="av-f">Día</label><input id="av-f" type="date" value="${addD(lhoy(), 1)}"></div><div><label for="av-h">Hora (opcional)</label><input id="av-h" type="time"></div></div>
- <label class="ck" style="margin-top:10px"><input type="checkbox" id="av-u"> <span>🚨 Urgente</span></label>
+ <label for="av-iv">IVA</label><select id="av-iv">${AV_IVA.map(([v, t]) => `<option value="${v}"${v === avIva0(c) ? ' selected' : ''}>${t}</option>`).join('')}</select>
+ <label for="av-u" style="display:flex;align-items:center;gap:10px;margin-top:12px;cursor:pointer"><input type="checkbox" id="av-u" style="width:22px;height:22px;margin:0;flex:0 0 auto"> <span>🚨 Urgente</span></label>
  <div class="acts" style="display:flex;flex-direction:column;gap:8px"><button type="button" class="btn ok" data-a="ya">🔧 Crear y empezar ya</button><button type="button" class="btn p" data-a="ok">💾 Crear el aviso</button></div></div>`;
   document.body.appendChild(ov);
   const g = s => ov.querySelector(s);
   g('#av-c').onchange = () => {
     const x = C.find(z => norm(z.nom) === norm(g('#av-c').value));
     if (!x) return;
+    g('#av-iv').value = String(avIva0(x));
     if (!g('#av-t').value) g('#av-t').value = x.tels[0] || '';
     if (!g('#av-d').value) g('#av-d').value = x.dirs[0] || '';
   };
@@ -52,7 +65,7 @@ function avRapida(c) {
         nif: (x && x.nif) || '',
         pres: 0,
         estado: ya ? 'En Proceso' : 'Pendiente de empezar',
-        iva: prev ? prev.iva : S.emp.iva,
+        iva: +g('#av-iv').value,
         irpf: prev ? prev.irpf || 0 : S.emp.irpf || 0,
         fecha: hoy(),
         cobros: [],
@@ -102,7 +115,11 @@ function avTerminar(oid) {
       trab: '',
       fin: 'ok',
       pend: '',
-      pago: 'Efectivo',
+      pago: (() => {
+        const c = typeof cliDeObra === 'function' && cliDeObra(o);
+        return (c && c.pago) || 'Efectivo';
+      })(),
+      iva: +o.iva || 0,
       q: ''
     };
   let st = [],
@@ -121,14 +138,14 @@ function avTerminar(oid) {
           (F.dsp ? (+F.dc || 0) * (+F.dpu || 0) : 0) +
           F.mats.reduce((a, m) => a + (+m.cant || 0) * (+m.pv || 0), 0)
       ),
-      iva = r2((b * (+o.iva || 0)) / 100),
+      iva = r2((b * (+F.iva || 0)) / 100),
       irpf = r2((b * (+o.irpf || 0)) / 100);
     return { ya, b, iva, irpf, t: r2(b + iva - irpf) };
   };
   const tot = () => {
     const c = calc();
     g('#avt-tot').innerHTML =
-      `${c.ya ? `<div class="ln"><span>Ya apuntado en la avería</span><span>${f(c.ya)}</span></div>` : ''}<div class="ln"><span>Base</span><span>${f(c.b)}</span></div><div class="ln"><span>IVA ${+o.iva || 0} %</span><span>${f(c.iva)}</span></div>${c.irpf ? `<div class="ln"><span>IRPF</span><span>-${f(c.irpf)}</span></div>` : ''}<div class="ln"><b>TOTAL</b><b>${f(c.t)}</b></div>`;
+      `${c.ya ? `<div class="ln"><span>Ya apuntado en la avería</span><span>${f(c.ya)}</span></div>` : ''}<div class="ln"><span>Base</span><span>${f(c.b)}</span></div><div class="ln"><span>IVA ${+F.iva || 0} %</span><span>${f(c.iva)}</span></div>${c.irpf ? `<div class="ln"><span>IRPF</span><span>-${f(c.irpf)}</span></div>` : ''}<div class="ln"><b>TOTAL</b><b>${f(c.t)}</b></div>`;
   };
   const lee = () => {
     F.h = g('#avt-h').value;
@@ -140,6 +157,7 @@ function avTerminar(oid) {
     F.fin = g('#avt-fi').value;
     F.pend = g('#avt-pe').value;
     F.pago = g('#avt-pg').value;
+    F.iva = +g('#avt-iv').value;
     ov.querySelectorAll('[data-mq]').forEach(x => (F.mats[+x.dataset.mq].cant = +x.value || 0));
     ov.querySelectorAll('[data-mp]').forEach(x => (F.mats[+x.dataset.mp].pv = +x.value || 0));
   };
@@ -155,6 +173,9 @@ function avTerminar(oid) {
  <label for="avt-tr">Trabajo realizado</label><textarea id="avt-tr" rows="3" placeholder="Ej.: Cambio del diferencial del cuadro general">${esc(F.trab)}</textarea>
  <label for="avt-fi">¿Cómo queda?</label><select id="avt-fi"><option value="ok"${F.fin === 'ok' ? ' selected' : ''}>✅ Terminado</option><option value="pend"${F.fin === 'pend' ? ' selected' : ''}>⏳ Queda algo pendiente</option></select>
  <div id="avt-pw" style="${F.fin === 'pend' ? '' : 'display:none'}"><label for="avt-pe">Qué queda pendiente</label><input id="avt-pe" value="${esc(F.pend)}"></div>
+ <label for="avt-iv">IVA de la factura</label><select id="avt-iv">${AV_IVA.map(
+   ([v, t]) => `<option value="${v}"${+F.iva === v ? ' selected' : ''}>${t}</option>`
+ ).join('')}</select>
  <div class="card" style="margin:12px 0 0;background:var(--bg)" id="avt-tot"></div>
  <label for="avt-pg">¿Cómo paga?</label><select id="avt-pg">${['Efectivo', 'Bizum', 'Tarjeta', 'Transferencia', 'Lo paga más tarde'].map(x => `<option${F.pago === x ? ' selected' : ''}>${x}</option>`).join('')}</select>
  <label>✍️ Firma del cliente (opcional)</label><canvas id="avt-fc" width="600" height="240" style="width:100%;aspect-ratio:5/2;background:#fff;border:1px solid var(--b);border-radius:10px;touch-action:none;display:block"></canvas>
@@ -355,7 +376,8 @@ function avTerminar(oid) {
     S.pcl = S.pcl || [];
     S.pcl.push(pc);
     if (pc.fin === 'pend' && typeof pclPend === 'function') pclPend(pc);
-    /* factura y cobro */
+    /* factura y cobro, con el IVA elegido */
+    o.iva = +F.iva || 0;
     const later = F.pago === 'Lo paga más tarde',
       num = emitirFac(o, { f: fe, v: later ? addD(fe, 15) : '', pago: later ? 'Transferencia' : F.pago });
     if (num && !later) o.cobros.push({ f: fe, i: o.fac.snap.t, via: F.pago });

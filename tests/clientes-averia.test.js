@@ -35,7 +35,7 @@ test('1. clientes: se juntan por teléfono o nombre, ficha con historial, lo que
   await app.page.fill('#cli-n', 'La llave la tiene la vecina'); await app.page.dispatchEvent('#cli-n', 'change');
   assert.equal(await app.run(() => cliNota(cliDe('T600000009'))), 'La llave la tiene la vecina');
   // desde el historial, a la obra
-  await app.page.click('#m .ln:has-text("Cocina")');
+  await app.page.click('#m .ln:has-text("Por administración")');
   assert.equal(await app.run(() => tab), 'term');
 });
 
@@ -75,6 +75,8 @@ test('2. avería rápida de un cliente que ya tienes: se terminan en una pantall
 test('3. aviso para otro día: queda pendiente y en el calendario; «lo paga más tarde» deja la factura por cobrar', async () => {
   await app.run(() => avRapida());
   await app.page.fill('#av-c', 'Ana Nueva'); await app.page.fill('#av-q', 'No funciona el portero');
+  assert.equal(await app.page.inputValue('#av-iv'), '21');
+  await app.page.selectOption('#av-iv', '10');
   await app.page.selectOption('#av-w', 'otro'); await app.page.fill('#av-f', '2027-01-05'); await app.page.fill('#av-h', '10:00');
   await app.page.click('#ov-av [data-a="ok"]');
   const r = await app.run(() => { const o = S.obras.at(-1), e = S.age.at(-1); return { est: o.estado, tab, e: [e.f, e.hora, e.obra === o.id], btn: document.getElementById('m').innerText.includes('Terminar avería') }; });
@@ -82,9 +84,11 @@ test('3. aviso para otro día: queda pendiente y en el calendario; «lo paga má
   await app.run(() => avTerminar(S.obras.at(-1).id));
   await app.page.fill('#avt-h', '1'); await app.page.fill('#avt-tr', 'Cambio de alimentador');
   await app.page.selectOption('#avt-pg', 'Lo paga más tarde');
+  assert.equal(await app.page.inputValue('#avt-iv'), '10', 'sale el IVA elegido en el aviso');
+  assert.match(await app.page.innerText('#avt-tot'), /IVA 10 %\s+6,00 €[\s\S]*TOTAL\s+66,00 €/);
   await app.page.click('#ov-avt [data-a="fin"]');
   await app.page.waitForSelector('text=pendiente de cobro');
   const q = await app.run(() => { const o = S.obras.at(-1); return { cob: o.cobros.length, v: o.fac.v, pen: cliDe(cliNomK('Ana Nueva')).pen, pc: S.pcl.at(-1).estado }; });
-  assert.equal(q.cob, 0); assert.ok(q.v); assert.equal(q.pen, 72.6, '1 h × 40 + 20 desplazamiento + IVA'); assert.equal(q.pc, 'pendiente');
+  assert.equal(q.cob, 0); assert.ok(q.v); assert.equal(q.pen, 66, '1 h × 40 + 20 desplazamiento + IVA del 10 %'); assert.equal(q.pc, 'pendiente');
   assert.deepEqual(app.errores, []);
 });

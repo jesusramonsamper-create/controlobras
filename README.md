@@ -201,3 +201,11 @@ mismo nombre. Muestra lo que falta y saca la lista para pedirlo por WhatsApp o c
 - **Revisiones periódicas** (`js/40-revisiones.js`, `S.rev`): mantenimientos que se repiten (cada mes… cada 5 años). Aviso en Inicio 15 días antes (si no tiene cita). Avisar por WhatsApp, cita en el calendario, «🔧 Hacerla» (avería + Terminar avería; al terminar calcula la siguiente) o «✅ Ya hecha». En la ficha del cliente y en Inicio › Revisiones.
 - **Recordar pagos**: el mensaje sube de tono (1.º amable, 2.º insiste, 3.º serio), lleva IBAN y Bizum (nuevo campo en Empresa); también avisa de facturas sin vencimiento con más de 30 días; botón en la ficha del cliente.
 - **Foto del ticket** (`js/40-tickets.js`, `S.tick`): la foto se lee con Google Drive (OCR al convertir a documento, se baja el texto y se borra) → proveedor, fecha, total, IVA. Se guarda como gasto de la empresa o gasto de una obra (se factura a coste), con la foto en el móvil y en Drive (ControlObras › Tickets › año). Sin Drive, los datos se ponen a mano viendo la foto.
+
+## v91
+- IVA elegible en la avería rápida (aviso y «Terminar avería»); la casilla «Urgente» bien colocada.
+
+## v92
+- **Ficha de cliente con datos propios** (`S.clis`): «➕ Nuevo cliente» y «✏️ Editar datos» (nombre, tipo, NIF/CIF, contacto, 2 teléfonos, email, dirección, dirección fiscal, IVA y forma de pago habituales). La ficha manda sobre lo que sale de los trabajos; guarda las claves antiguas (`al`) para que sigan juntos aunque cambie el nombre o el teléfono. Al editar, pregunta si cambiarlo en sus trabajos sin factura.
+- En la ficha: facturas (abrir cada una), máquinas y fotos.
+- Al crear obra, avería, reparación o presupuesto, el campo «Cliente» sugiere tus clientes y rellena teléfono, email, dirección, NIF e IVA (envoltorio de `form`). La avería rápida usa su IVA y su forma de pago.
