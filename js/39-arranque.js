@@ -44,6 +44,8 @@ function render() {
         pcl: rPcl,
         diario: rDiario,
         equipo: rEquipo,
+        clientes: rClientes,
+        revis: rRevis,
         emc: rEmc,
         fijos: rFijos,
         calc: rCalc,

@@ -111,7 +111,7 @@ test('4. cobros: toca recordar las vencidas no recordadas en 7 días, con antig�
     S.obras.push({ id: 62, nombre: 'Al día', iva: 21, irpf: 0, pres: 0, estado: 'Terminada', fecha: '2026-01-01', cobros: [], fac: { num: 'F11', f: lhoy(), v: addD(lhoy(), 30), snap: sn(100) } });
     go('home');
   });
-  assert.match(await txt(), /Toca recordar el pago: 1 factura vencida \(500[.,]00/);
+  assert.match(await txt(), /Toca recordar el pago: 1 factura \(500[.,]00/);
   await app.run(() => { cobF = 'rec'; go('cobros'); });
   let t = await txt();
   assert.match(t, /Moroso/); assert.doesNotMatch(t, /Recordado/);

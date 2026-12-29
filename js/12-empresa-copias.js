@@ -11,6 +11,12 @@ function fEmp() {
       { k: 'mail', l: 'Correo (sale en presupuestos y facturas)', t: 'email', v: e.mail },
       { k: 'inst', l: 'Nº de instalador autorizado (opcional)', v: e.inst },
       { k: 'iban', l: 'IBAN (aparece en facturas)', v: e.iban },
+      {
+        k: 'bizum',
+        l: 'Móvil para Bizum (sale en los recordatorios de pago, opcional)',
+        t: 'tel',
+        v: e.bizum || ''
+      },
       { k: 'tarifa', l: 'Tarifa hora €', t: 'number', v: e.tarifa },
       { k: 'iva', l: 'IVA habitual %', o: [21, 10, 4, 0], v: e.iva },
       { k: 'irpf', l: 'Retención IRPF por defecto %', o: [0, 7, 15], v: e.irpf || 0 }
@@ -24,6 +30,7 @@ function fEmp() {
         mail: String(d.mail || '').trim(),
         inst: String(d.inst || '').trim(),
         iban: d.iban,
+        bizum: String(d.bizum || '').trim(),
         tarifa: +d.tarifa || 35,
         iva: +d.iva,
         irpf: +d.irpf

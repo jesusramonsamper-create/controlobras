@@ -482,7 +482,8 @@ const recUlt = d => {
   const r = (d.ant || d.fac).rec || [];
   return r[r.length - 1] || '';
 };
-const tocaRec = x => x.ven && (!recUlt(x.d) || diasDesde(recUlt(x.d)) >= 7);
+const tocaRec = x =>
+  (x.ven || (!x.d.v && diasDesde(x.d.f) > 30)) && (!recUlt(x.d) || diasDesde(recUlt(x.d)) >= 7);
 const cobAge = L => {
   const b = [0, 0, 0];
   L.filter(x => x.ven).forEach(x => {
@@ -516,7 +517,7 @@ function rAvisos() {
   const R = facPend().filter(tocaRec);
   if (R.length)
     L.push(
-      `<div class="ln"><span>🔔 Toca recordar el pago: ${pl(R.length, 'factura vencida', 'facturas vencidas')} (${f(sumE(R, x => x.pen))})</span><span><button class="btn ok" onclick="cobF='rec';go('cobros')">Ver</button></span></div>`
+      `<div class="ln"><span>🔔 Toca recordar el pago: ${pl(R.length, 'factura', 'facturas')} (${f(sumE(R, x => x.pen))})</span><span><button class="btn ok" onclick="cobF='rec';go('cobros')">Ver</button></span></div>`
     );
   VEH().forEach(v =>
     vehAv(v).forEach(a =>
@@ -533,6 +534,20 @@ function rAvisos() {
         `<div class="ln"><span${dv < 0 ? ' style="color:#fb7185"' : ''}>📋 Inspección de ${esc(o.nombre)}${o.desc ? ' · ' + esc(o.desc) : ''}: ${dv < 0 ? 'tocaba el ' + fD(n) : 'toca el ' + fD(n)} (cada ${o.insp.a} años)</span><span>${o.tel ? `<button class="btn ok" onclick="waOpen('${esc(o.tel)}','Hola '+${esc(JSON.stringify(o.nombre)).replace(/"/g, "'")}+', te escribo porque a tu instalación le toca la inspección periódica obligatoria el ${fD(n)}. Si quieres, te ayudo a prepararla. Un saludo.')">💬</button>` : ''}<button class="btn" onclick="inspHecha(${o.id})">Hecha</button></span></div>`
       );
     });
+  if (typeof revToca === 'function') {
+    const T = revToca().filter(r => !r.cita);
+    if (T.length)
+      L.push(
+        `<div class="ln"><span>🔁 ${T.length == 1 ? 'Toca una revisión' : 'Tocan ' + T.length + ' revisiones'}: ${T.slice(
+          0,
+          3
+        )
+          .map(r => esc(r.cli) + ' (' + esc(fD(r.sig)) + ')')
+          .join(
+            ', '
+          )}${T.length > 3 ? ' y ' + (T.length - 3) + ' más' : ''}</span><span><button class="btn" onclick="go('revis')">Ver</button></span></div>`
+      );
+  }
   const p = impPend(td);
   if (p && dd(td, p.plazo) <= 15)
     L.push(

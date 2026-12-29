@@ -111,7 +111,22 @@ function recMsg(o, d) {
     e = (x.snap && x.snap.e) || S.emp,
     pen = d.pen,
     ven = d.v && d.v < lhoy();
-  return `Hola ${o.nombre}, te escribo por la ${d.ant ? 'factura de anticipo ' + d.num : antsA(o).length ? 'factura final ' + d.num + ' (ya descontado el anticipo)' : 'factura ' + d.num} del ${fD(d.f)}, de la que quedan ${f(pen)} pendientes${ven ? ` (venció el ${fD(d.v)})` : ''}. ${e.iban ? 'Puedes pagarla por transferencia al IBAN ' + e.iban + '. ' : ''}Si ya la has pagado, no hagas caso a este mensaje. Muchas gracias. Un saludo, ${e.nombre}`;
+  const n = (x.rec || []).length,
+    doc = d.ant
+      ? 'factura de anticipo ' + d.num
+      : antsA(o).length
+        ? 'factura final ' + d.num + ' (ya descontado el anticipo)'
+        : 'factura ' + d.num,
+    bz = S.emp.bizum || e.bizum,
+    pago = [e.iban ? 'por transferencia al IBAN ' + e.iban : '', bz ? 'por Bizum al ' + bz : '']
+      .filter(Boolean)
+      .join(' o ');
+  /* 1.º amable · 2.º recordatorio · 3.º y siguientes, más serio */
+  if (n === 0)
+    return `Hola ${o.nombre}, te escribo por la ${doc} del ${fD(d.f)}, de la que quedan ${f(pen)} pendientes${ven ? ` (venció el ${fD(d.v)})` : ''}. ${pago ? 'Puedes pagarla ' + pago + '. ' : ''}Si ya la has pagado, no hagas caso a este mensaje. Muchas gracias. Un saludo, ${e.nombre}`;
+  if (n === 1)
+    return `Hola ${o.nombre}, te vuelvo a escribir por la ${doc} del ${fD(d.f)}: siguen pendientes ${f(pen)}${ven ? ` desde el ${fD(d.v)}` : ''}. ${pago ? 'Puedes pagarla ' + pago + '. ' : ''}Si hay algún problema con la factura, dímelo y lo vemos. Gracias. Un saludo, ${e.nombre}`;
+  return `Hola ${o.nombre}. Ya te he escrito ${n} veces por la ${doc} del ${fD(d.f)}, que sigue sin pagar (${f(pen)}${ven ? `, vencida desde el ${fD(d.v)}` : ''}). Te pido por favor que la pagues esta semana${pago ? ', ' + pago : ''}, o que me llames para buscar una solución. Gracias. ${e.nombre}`;
 }
 const marcaRec = d => {
   const x = d.ant || d.fac;
@@ -162,7 +177,7 @@ function rCobros() {
   }</p>
  <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px"><button class="btn${cobF !== 'ven' ? ' p' : ''}" onclick="cobF='todas';render()">Todas · ${A.length}</button><button class="btn${cobF === 'ven' ? ' p' : ''}" onclick="cobF='ven';render()">Vencidas · ${nv}</button><button class="btn${cobF === 'rec' ? ' p' : ''}" onclick="cobF='rec';render()">🔔 Toca recordar · ${nr}</button></div>
  ${nv ? `<div class="pnl" style="margin:0 0 12px"><div class="pk"><span class="m">Vencido hasta 30 días</span><b>${f(ag[0])}</b></div><div class="pk"><span class="m">De 31 a 60 días</span><b style="color:#fbbf24">${f(ag[1])}</b></div><div class="pk"><span class="m">Más de 60 días</span><b style="color:#fb7185">${f(ag[2])}</b></div></div>` : ''}
- ${cobF === 'rec' ? '<p class="m">Facturas vencidas a las que no has recordado el pago en la última semana. Con «💬 Recordar» se abre WhatsApp con el mensaje escrito; al enviarlo deja de salir aquí durante 7 días.</p>' : ''}
+ ${cobF === 'rec' ? '<p class="m">Facturas vencidas (o sin vencimiento y con más de un mes) a las que no has recordado el pago en la última semana. El mensaje cambia: el primero es amable, el segundo insiste y del tercero en adelante es más serio. Con «💬 Recordar» se abre WhatsApp con el mensaje escrito; al enviarlo deja de salir aquí durante 7 días.</p>' : ''}
  ${
    L.map(({ o, d, pen, ven }) => {
      const x = d.ant || d.fac,
@@ -179,7 +194,7 @@ function rCobros() {
      return `<div class="card"${ven ? ' style="border-left:4px solid #fb7185"' : ''}><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><div style="flex:1;min-width:0"><b>${esc(o.nombre)}</b>${o.desc ? `<br><span class="m">🔨 ${esc(o.desc)}</span>` : ''}<br><span class="m">${esc(facLbl(o, d))} · ${esc(fD(d.f))}${d.v ? ' · vence ' + esc(fD(d.v)) : ''}</span></div>
   <div style="text-align:right"><b style="color:${ven ? '#fb7185' : '#fbbf24'};font-size:17px">${f(pen)}</b><br><span class="m">de ${f(d.t)}</span></div></div>
   <p class="m" style="margin:6px 0">${tocaRec({ ven, d }) ? '<b style="color:#fbbf24">🔔 Toca recordar</b> · ' : ''}${ven ? '🔴' : '⏳'} ${st}${rc.length ? ` · 📨 recordado ${pl(rc.length, 'vez', 'veces')}, la última el ${esc(fD(rc[rc.length - 1]))}` : ''}</p>
-  <div class="row"><span><button class="btn ok" onclick="recWa(${o.id},${esc(nq)})">💬 Recordar</button>${o.mail ? `<button class="btn" onclick="recMail(${o.id},${esc(nq)})">✉️ Email</button>` : ''}${o.tel ? `<a class="btn" href="tel:${esc(String(o.tel).replace(/[^\d+]/g, ''))}" style="text-decoration:none">📞 Llamar</a>` : ''}<button class="btn" onclick="verDoc(${o.id},${esc(nq)})">📄 Factura</button><button class="btn p" onclick="fCob(${o.id})">+ Cobro</button></span></div></div>`;
+  <div class="row"><span><button class="btn ok" onclick="recWa(${o.id},${esc(nq)})">💬 ${rc.length ? 'Recordar otra vez' : 'Recordar'}</button>${o.mail ? `<button class="btn" onclick="recMail(${o.id},${esc(nq)})">✉️ Email</button>` : ''}${o.tel ? `<a class="btn" href="tel:${esc(String(o.tel).replace(/[^\d+]/g, ''))}" style="text-decoration:none">📞 Llamar</a>` : ''}<button class="btn" onclick="verDoc(${o.id},${esc(nq)})">📄 Factura</button><button class="btn p" onclick="fCob(${o.id})">+ Cobro</button></span></div></div>`;
    }).join('') ||
    `<p class="m">${cobF === 'rec' ? 'No hay que recordar nada ahora. 👍' : cobF === 'ven' ? 'No hay facturas vencidas. 👍' : 'No hay nada pendiente de cobro. 👍'}</p>`
  }`;
@@ -264,7 +279,7 @@ function rHomeTiles() {
    .join('')}</div>`;
 }
 const rHome = () =>
-  `${rSyncCard()}${rBk()}${rWel()}${typeof rDiaAviso === 'function' ? rDiaAviso() : ''}${typeof rAvisos === 'function' ? rAvisos() : ''}<div class="row"><h3>Inicio</h3><span><button class="btn" onclick="resumenDia(1)">☀️ Resumen</button> <button class="btn p" onclick="fDia()">📒 Apuntar hoy</button></span></div>${rPanel()}${rHomeTiles()}`;
+  `${rSyncCard()}${rBk()}${rWel()}${typeof rDiaAviso === 'function' ? rDiaAviso() : ''}${typeof rAvisos === 'function' ? rAvisos() : ''}<div class="row"><h3>Inicio</h3><span><button class="btn" onclick="resumenDia(1)">☀️ Resumen</button> <button class="btn ok" onclick="avRapida()">⚡ Avería</button> <button class="btn p" onclick="fDia()">📒 Apuntar hoy</button></span></div>${rPanel()}${rHomeTiles()}`;
 const dd = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5);
 function fSubir() {
   if (!S.stock.length) return toast('No hay materiales en el almacén', 1);

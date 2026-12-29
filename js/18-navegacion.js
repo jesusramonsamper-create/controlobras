@@ -96,6 +96,16 @@ function cntH(k) {
     rsp: 'En curso: ' + n(S.obras.filter(o => o.rep && o.rt === 'adm' && act(o))),
     cv: 'Máquinas: ' + n(S.maq.filter(m => m.kind === 'own')),
     agenda: 'Hoy: ' + n(evs(lhoy()).filter(e => !e.ok)),
+    revis: (() => {
+      const n = (S.rev || []).length,
+        t = typeof revToca === 'function' ? revToca().length : 0;
+      return n ? n + ' revisiones' + (t ? ' · 🔔 tocan ' + t : '') : 'Mantenimientos que se repiten';
+    })(),
+    clientes: (() => {
+      const C = typeof cliTodos === 'function' ? cliTodos() : [],
+        d = C.filter(c => c.pen > 0.005).length;
+      return C.length ? C.length + ' clientes' + (d ? ' · ' + d + ' te deben' : '') : 'Salen de tus trabajos';
+    })(),
     equipo: (() => {
       const A = S.ayud || [],
         r =
@@ -168,6 +178,8 @@ const HUB = {
     pend: ['tpend', 'partes']
   },
   HOME = [
+    'clientes',
+    'revis',
     'elec',
     'aver',
     'rep',
@@ -214,6 +226,8 @@ Object.assign(NM, {
   hucha: 'Hucha de impuestos'
 });
 Object.assign(IC, { calc: '🧮', fijos: '🔁', veh: '🚐', hucha: '🐷' });
+Object.assign(NM, { clientes: 'Clientes', revis: 'Revisiones' });
+Object.assign(IC, { clientes: '👥', revis: '🔁' });
 Object.assign(PAR, { fijos: 'gastos', veh: 'gastos', hucha: 'gastos' });
 Object.assign(NM, {
   diario: 'Diario de trabajo',
@@ -292,7 +306,7 @@ const rHub = k => {
   if (k === 'aver' || k === 'rsp') {
     const a = k === 'aver',
       L = S.obras.filter(o => arO(o) && o.estado !== 'Terminada');
-    return `<h3>${NM[k]}</h3><div class="hg">${tileA(a ? 'fAveria()' : "fRep('adm')", '➕', a ? 'Nueva avería' : 'Nueva reparación', 'Crear la hoja')}${tile(a ? 'averterm' : 'rspterm')}</div>${L.length ? `<h3 style="margin-top:18px">Sin terminar · ${L.length}</h3>${bx(k, 'Buscar...')}${L.map(o => rObra(o)).join('')}` : ''}`;
+    return `<h3>${NM[k]}</h3><div class="hg">${a ? tileA('avRapida()', '⚡', 'Avería rápida', 'Te llaman: en 3 toques') : ''}${tileA(a ? 'fAveria()' : "fRep('adm')", '➕', a ? 'Nueva avería' : 'Nueva reparación', 'Crear la hoja')}${tile(a ? 'averterm' : 'rspterm')}</div>${L.length ? `<h3 style="margin-top:18px">Sin terminar · ${L.length}</h3>${bx(k, 'Buscar...')}${L.map(o => rObra(o)).join('')}` : ''}`;
   }
   return `<div class="row"><h3>${NM[k]}</h3>${HBTN[k] ? `<button class="btn p" onclick="${HBTN[k][0]}">${HBTN[k][1]}</button>` : ''}</div><div class="hg">${HUB[k].map(tile).join('')}</div>`;
 };

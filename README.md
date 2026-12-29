@@ -194,3 +194,10 @@ mismo nombre. Muestra lo que falta y saca la lista para pedirlo por WhatsApp o c
 
 ## v89
 - **Día del ayudante**: solo horas (número), dónde ha estado (sus obras, nave, comprando material u otro) y el material gastado (buscador del almacén o escrito a mano). En «Ayudantes», al tocar un día (`ayJorDia`): corregir sus horas (`hOwn`), repartir las horas sin parte a una obra (`diaSetH`) o dejarlas como tiempo perdido (`res`), y meter el material en la obra (`matsOk`; lo del almacén descuenta stock). El aviso sale mientras quede algo por decidir.
+
+## v90
+- **Clientes** (`js/40-clientes.js`): salen de obras, averías, reparaciones, presupuestos y partes, juntados por teléfono o nombre. Lista con buscador y ficha: teléfono/WhatsApp, dirección (mapa), facturado/cobrado/te debe, nota (`S.cliN`), historial que lleva a cada trabajo, botones de avería rápida y presupuesto. Botón «👤 Cliente» en cada obra.
+- **Avería rápida** (`js/40-averia-rapida.js`): aviso en 3 toques (con los clientes que ya tienes) y «✅ Terminar avería» en una pantalla: horas, desplazamiento, material, trabajo, firma, forma de pago → horas/material/desplazamiento en la avería, parte firmado, factura, cobro (`via`) y avería terminada.
+- **Revisiones periódicas** (`js/40-revisiones.js`, `S.rev`): mantenimientos que se repiten (cada mes… cada 5 años). Aviso en Inicio 15 días antes (si no tiene cita). Avisar por WhatsApp, cita en el calendario, «🔧 Hacerla» (avería + Terminar avería; al terminar calcula la siguiente) o «✅ Ya hecha». En la ficha del cliente y en Inicio › Revisiones.
+- **Recordar pagos**: el mensaje sube de tono (1.º amable, 2.º insiste, 3.º serio), lleva IBAN y Bizum (nuevo campo en Empresa); también avisa de facturas sin vencimiento con más de 30 días; botón en la ficha del cliente.
+- **Foto del ticket** (`js/40-tickets.js`, `S.tick`): la foto se lee con Google Drive (OCR al convertir a documento, se baja el texto y se borra) → proveedor, fecha, total, IVA. Se guarda como gasto de la empresa o gasto de una obra (se factura a coste), con la foto en el móvil y en Drive (ControlObras › Tickets › año). Sin Drive, los datos se ponen a mano viendo la foto.

@@ -680,6 +680,7 @@ const drvTareas = () =>
   FOTS().filter(fo => (fo.del ? fo.drv : fo.drv ? fo.dkey !== fo.k + fo.r || fo.dmeta : fo.dev === fotDev()));
 async function drvSync(manual) {
   if (typeof facDrvSync === 'function') setTimeout(() => facDrvSync(manual), 0); // y las facturas
+  if (typeof tkSync === 'function') setTimeout(tkSync, 0); // y las fotos de los tickets
   if (DRV.busy || !drvOn() || !navigator.onLine) return;
   const T = drvTareas();
   if (!T.length) return;
